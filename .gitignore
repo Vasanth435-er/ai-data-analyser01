@@ -1,0 +1,31 @@
+# Ignore local OAuth client secrets
+backend/client_secret_web.json
+
+# Sensitive credentials
+backend/service_account.json
+backend/client_secret.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+*.db
+*.egg-info/
+
+# Node.js / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env
+frontend/.env.*
+
+# General
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

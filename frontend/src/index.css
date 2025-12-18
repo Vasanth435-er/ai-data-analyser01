@@ -1,0 +1,174 @@
+:root {
+  --sidebar-width-collapsed: 60px;
+  --sidebar-width-expanded: 260px;
+  --bg-black: #000;
+  --bg-white: #fff;
+  --muted: #bfbfbf;
+}
+
+/* Page layout */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+body {
+  overflow-y: auto; /* 👈 allow vertical scrolling */
+}
+
+/* Root app flex container */
+.app-root {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg-white);
+  color: var(--bg-black);
+}
+
+/* Sidebar — FIXED SIZE, NO HOVER */
+.sidebar {
+  width: var(--sidebar-width-expanded); /* 👈 Expanded always */
+  background: var(--bg-black);
+  color: var(--bg-white);
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  white-space: nowrap;
+}
+
+/* No hover behavior */
+.sidebar:hover {
+  width: var(--sidebar-width-expanded) !important;
+  padding: 22px !important;
+  overflow-x: hidden !important;
+}
+
+/* Sidebar heading */
+.sidebar-heading {
+  color: var(--bg-white);
+  margin: 0 0 18px 0;
+  font-size: 16px;
+  opacity: 1; /* 👈 Always visible */
+  pointer-events: auto;
+}
+
+/* Sections inside sidebar */
+.sidebar-section {
+  margin-bottom: 22px;
+}
+
+/* small muted label text */
+.muted-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Selection-type buttons (Single / Multiple) */
+.selection-buttons .select-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.06);
+  color: var(--bg-white);
+  box-shadow: none;
+  border: 1px solid rgba(255,255,255,0.06);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.selection-buttons .select-btn.active {
+  background: var(--bg-white) !important;
+  color: var(--bg-black) !important;
+  border-color: rgba(0,0,0,0.06);
+}
+
+/* Force vertical stack for Single/Multiple */
+.selection-buttons {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100%;
+  gap: 12px;
+}
+
+.select-btn {
+  width: 100% !important;
+  display: block !important;
+}
+
+/* Source buttons stack */
+.source-buttons .source-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.06) !important;
+  color: var(--bg-white) !important;
+  border: 1px solid rgba(255,255,255,0.06);
+  font-weight: 600;
+}
+
+.source-buttons .source-btn.active {
+  background: var(--bg-white) !important;
+  color: var(--bg-black) !important;
+  border-color: rgba(0,0,0,0.06);
+}
+
+/* Force vertical stack for source buttons */
+.source-buttons {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100%;
+  gap: 12px;
+}
+
+.source-btn {
+  width: 100% !important;
+  display: block !important;
+}
+
+/* Footer note anchored at bottom */
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 12px;
+  color: #bfbfbf;
+}
+
+/* Main content */
+.main-content {
+  flex: 1;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-white);
+  color: var(--bg-black);
+  overflow-y: auto;   /* 👈 allow scrolling inside main content */
+  max-height: 100vh;  /* 👈 prevent overflow beyond viewport */
+}
+
+.main-header {
+  margin-bottom: 20px;
+  padding-bottom: 8px;
+}
+
+.main-section {
+  flex: 1;
+  background: transparent;
+  color: var(--bg-black);
+}
+
+/* Responsive style */
+@media (max-width: 900px) {
+  .sidebar {
+    width: 100%;
+    position: relative;
+    padding: 20px;
+  }
+  .app-root {
+    flex-direction: column;
+  }
+}
