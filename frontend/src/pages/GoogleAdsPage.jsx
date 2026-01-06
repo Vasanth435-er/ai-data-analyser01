@@ -1,41 +1,45 @@
 // frontend/src/pages/GoogleAdsPage.jsx
-import React, { useState, useContext, useEffect } from "react";
+
+import React, { useState, useContext, useEffect, useRef } from "react";
 import { SelectionContext } from "../SelectionContext";
 import { doFetch } from "../api";
 import GeminiChatBox from "../components/GeminiChatBox";
 import ReactMarkdown from 'react-markdown';
 
-const PERSONAS = [
-  "Business Analyst",
-  "Executive",
-  "Marketing Manager",
-  "Data Scientist",
-  "General"
-];
-
-function filterAccountsByMcc(accounts, mccId) {
-  if (!mccId) return accounts;
-  return accounts.filter((a) => !a.manager && a.customer_id !== mccId);
-}
-
-// Helper component for pretty table preview
-function TablePreview({ data }) {
-  if (!Array.isArray(data) || data.length === 0) return <div>No data</div>;
-  const headers = Object.keys(data[0] || {});
+// Helper table component for displaying Google Ads data
+function GoogleAdsTable({ data = [], preferredOrder = [] }) {
+  let headers = [];
+  let rows = data;
+  if (data.columns && Array.isArray(data.columns)) {
+    headers = data.columns;
+    rows = data.rows || [];
+  } else {
+    // Collect all unique keys from all rows
+    const headerSet = new Set();
+    data.forEach(row => {
+      Object.keys(row || {}).forEach(k => headerSet.add(k));
+    });
+    headers = Array.from(headerSet);
+  }
+  // Reorder headers to preferred order if possible
+  const orderedHeaders = [
+    ...preferredOrder.filter(h => headers.includes(h)),
+    ...headers.filter(h => !preferredOrder.includes(h))
+  ];
   return (
     <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15, background: '#fff' }}>
       <thead>
         <tr>
-          {headers.map((h, i) => (
-            <th key={i} style={{ border: '1px solid #222', background: '#fff', color: '#111', padding: '8px 10px', fontWeight: 700 }}>{h}</th>
+          {orderedHeaders.map((h, i) => (
+            <th key={i} style={{ border: '1px solid #222', background: '#fff', color: '#111', padding: '8px 10px', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {data.map((row, i) => (
+        {rows.map((row, i) => (
           <tr key={i} style={{ background: '#fff' }}>
-            {headers.map((h, j) => (
-              <td key={j} style={{ border: '1px solid #222', color: '#111', padding: '8px 10px' }}>{row[h]}</td>
+            {orderedHeaders.map((h, j) => (
+              <td key={j} style={{ border: '1px solid #222', color: '#111', padding: '8px 10px', whiteSpace: 'nowrap' }}>{row[h]}</td>
             ))}
           </tr>
         ))}
@@ -47,6 +51,18 @@ function TablePreview({ data }) {
 export default function GoogleAdsPage({ setPreviewData, multiSources }) {
   // For custom ad account dropdown
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  // Ref for dropdown
+  const accountDropdownRef = useRef(null);
+  useEffect(() => {
+    if (!showAccountDropdown) return;
+    function handleClickOutside(e) {
+      if (accountDropdownRef.current && !accountDropdownRef.current.contains(e.target)) {
+        setShowAccountDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showAccountDropdown]);
   const { selectionType, persona } = useContext(SelectionContext);
 
   const [signedIn, setSignedIn] = useState(false);
@@ -61,6 +77,8 @@ export default function GoogleAdsPage({ setPreviewData, multiSources }) {
   const [endDate, setEndDate] = useState("");
   const [results, setResults] = useState([]);
   const [summary, setSummary] = useState("");
+  const [verifiedMetrics, setVerifiedMetrics] = useState(null);
+  const [dateRange, setDateRange] = useState(null);
   const [loading, setLoading] = useState(false);
   const [summarizing, setSummarizing] = useState(false);
 
@@ -181,8 +199,12 @@ export default function GoogleAdsPage({ setPreviewData, multiSources }) {
         body: { ads_data: results, persona },
       });
       setSummary(summaryRes && summaryRes.summary ? summaryRes.summary : "Gemini summary unavailable");
+      setVerifiedMetrics(summaryRes && summaryRes.verified_metrics ? summaryRes.verified_metrics : null);
+      setDateRange(summaryRes && summaryRes.date_range ? summaryRes.date_range : null);
     } catch (err) {
       setSummary("Gemini summary unavailable (error: " + (err.details?.message || err.message || "unknown") + ")");
+      setVerifiedMetrics(null);
+      setDateRange(null);
       console.error("Gemini summary error:", err);
     } finally {
       setSummarizing(false);
@@ -274,19 +296,21 @@ export default function GoogleAdsPage({ setPreviewData, multiSources }) {
                     : `${selectedAccounts.length} Ads Accounts Selected`}
               </button>
               {showAccountDropdown && (
-                <div style={{
-                  position: 'absolute',
-                  top: 44,
-                  left: 0,
-                  width: '100%',
-                  background: '#fff',
-                  border: '1px solid #ccc',
-                  borderRadius: 4,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                  zIndex: 10,
-                  maxHeight: 180,
-                  overflowY: 'auto',
-                }}>
+                <div
+                  ref={accountDropdownRef}
+                  style={{
+                    position: 'absolute',
+                    top: 44,
+                    left: 0,
+                    width: '100%',
+                    background: '#fff',
+                    border: '1px solid #ccc',
+                    borderRadius: 4,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                    zIndex: 10,
+                    maxHeight: 180,
+                    overflowY: 'auto',
+                  }}>
                   {childAccounts.length === 0 ? (
                     <div style={{ padding: 8, color: '#888' }}>No accounts</div>
                   ) : (
@@ -343,8 +367,10 @@ export default function GoogleAdsPage({ setPreviewData, multiSources }) {
 
           {results.length > 0 ? (
             <>
-              <div style={{ background: "#f5f5f5", padding: 12, maxHeight: 300, overflow: "auto", borderRadius: 8, marginBottom: 16 }}>
-                <TablePreview data={results} />
+              <div style={{ background: "#f5f5f5", padding: 12, maxHeight: 400, overflowY: "auto", overflowX: "auto", borderRadius: 8, marginBottom: 16 }}>
+                <div style={{ minWidth: 900 }}>
+                  <GoogleAdsTable data={results} preferredOrder={["account_id","date","campaign_id","campaign_name","impressions","clicks","cost"]} />
+                </div>
               </div>
               {summary ? (
                 <>
@@ -376,11 +402,43 @@ export default function GoogleAdsPage({ setPreviewData, multiSources }) {
                         <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="9" y="9" width="7" height="10" rx="2" stroke="#222" strokeWidth="1.5"/><rect x="5" y="5" width="7" height="10" rx="2" fill="#fff" stroke="#222" strokeWidth="1.5"/></svg>
                       </button>
                     </div>
+                    {/* Date Range and Metrics Section */}
+                    <div style={{ marginTop: 18, marginBottom: 18, fontSize: 16, color: '#222', background: '#f8f8f8', borderRadius: 8, padding: 18, border: '1px solid #eee' }}>
+                      {dateRange && dateRange.start && dateRange.end && (
+                        <div style={{ marginBottom: 8 }}>
+                          <strong>Date Range:</strong> {dateRange.start} to {dateRange.end}
+                        </div>
+                      )}
+                      {verifiedMetrics && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+                          {Object.entries(verifiedMetrics).map(([k, v]) => (
+                            <div key={k} style={{ minWidth: 160, marginBottom: 6 }}>
+                              <span style={{ color: '#666', fontSize: 14 }}>{k.replace(/_/g, ' ').replace('total ', 'Total ').replace('avg ', 'Avg. ')}</span><br />
+                              <span style={{ fontWeight: 700, fontSize: 17 }}>{v !== null && v !== undefined ? v : '-'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <div style={{ marginTop: 12, fontSize: 18, color: '#111' }}>
-                      <ReactMarkdown>{summary}</ReactMarkdown>
+                      {/* Clean, point-wise summary like UploadPage */}
+                      {(() => {
+                        let points = summary
+                          .replace(/[*#`>]+/g, '')
+                          .split(/\n|(?<=\.)\s+/)
+                          .map(p => p.trim().replace(/^[-–—]\s*/, '')) // Remove leading hyphens/dashes
+                          .filter(p => p.length > 2 && !/^of course$/i.test(p) && !/^here is a summary/i.test(p) && !/^the analysis is based/i.test(p));
+                        return (
+                          <ul style={{ margin: 0, paddingLeft: 24 }}>
+                            {points.map((point, idx) => (
+                              <li key={idx} style={{ marginBottom: 8 }}>{point}</li>
+                            ))}
+                          </ul>
+                        );
+                      })()}
                     </div>
                   </div>
-                  <GeminiChatBox contextData={summary} />
+                  <GeminiChatBox contextData={summary} persona={persona} />
                 </>
               ) : null}
             </>

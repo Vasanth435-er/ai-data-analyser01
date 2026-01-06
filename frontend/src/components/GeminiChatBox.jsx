@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 
-export default function GeminiChatBox({ contextData }) {
+
+import { useContext } from "react";
+import { SelectionContext } from "../SelectionContext";
+
+export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount, persona: propPersona }) {
+  const { persona: contextPersona } = useContext(SelectionContext);
+  const persona = propPersona || contextPersona;
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -10,12 +16,17 @@ export default function GeminiChatBox({ contextData }) {
     if (!input.trim()) return;
     setLoading(true);
     const userMsg = { role: "user", content: input };
-    const prompt = `Context:\n${contextData || ""}\n\nQuestion:\n${input}`;
     try {
       const res = await fetch("/api/gemini/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({
+          question: input,
+          csv_data: fullCsv || contextData || "",
+          row_count: rowCount || 0,
+          col_count: colCount || 0,
+          persona: persona || "Data Analyst"
+        }),
       });
       const j = await res.json();
       setMessages([
@@ -153,9 +164,17 @@ export default function GeminiChatBox({ contextData }) {
             fontSize: 17,
             cursor: loading || !input.trim() ? "not-allowed" : "pointer",
             transition: "background 0.2s",
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minWidth: 70
           }}
         >
-          {loading ? "..." : "Send"}
+          {loading ? (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="spinner" style={{ fontSize: 20, marginRight: 6 }}>⏳</span> Loading
+            </span>
+          ) : "Send"}
         </button>
       </form>
 

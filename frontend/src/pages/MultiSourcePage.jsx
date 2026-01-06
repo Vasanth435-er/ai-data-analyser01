@@ -1,7 +1,8 @@
 
 
 
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
+import { SelectionContext } from "../SelectionContext";
 import UploadPage from "./UploadPage";
 import GoogleAdsPage from "./GoogleAdsPage";
 import GcsPage from "./GcsPage";
@@ -31,6 +32,7 @@ async function fetchGcsPreview() {
 }
 
 export default function MultiSourcePage({ multiSources = [] }) {
+    const { persona } = useContext(SelectionContext);
   // State for preview data from each source
   const [csvPreview, setCsvPreview] = useState(null);
   const [googleAdsPreview, setGoogleAdsPreview] = useState(null);
@@ -118,56 +120,123 @@ export default function MultiSourcePage({ multiSources = [] }) {
   }
 
   // Only merge on button click
-  function handleMerge() {
-    doMerge();
+  function handleMerge(callback) {
+    setLoading(true);
     setShowSummary(false);
+    setTimeout(() => {
+      const previews = [csvPreview, googleAdsPreview, gcsPreview].filter(Boolean);
+      if (previews.length < 2 || mergeKeys.length === 0) {
+        setMergedPreview(null);
+        setLoading(false);
+        if (callback) callback(null);
+        return;
+      }
+      let merged = previews[0].rows;
+      let mergedColumns = new Set(previews[0].columns);
+      for (let i = 1; i < previews.length; i++) {
+        const nextRows = previews[i].rows;
+        const nextColumns = new Set(previews[i].columns);
+        mergedColumns = new Set([...mergedColumns, ...nextColumns]);
+        const nextIndex = {};
+        for (const row of nextRows) {
+          const key = mergeKeys.map(k => row[k]).join("||");
+          if (!nextIndex[key]) nextIndex[key] = [];
+          nextIndex[key].push(row);
+        }
+        const newMerged = [];
+        const usedNextRows = new Set();
+        for (const row of merged) {
+          const key = mergeKeys.map(k => row[k]).join("||");
+          if (nextIndex[key]) {
+            for (const match of nextIndex[key]) {
+              newMerged.push({ ...row, ...match });
+              usedNextRows.add(match);
+            }
+          } else if (mergeType === "left" || mergeType === "outer") {
+            newMerged.push({ ...row });
+          }
+        }
+        if (mergeType === "right" || mergeType === "outer") {
+          for (const row of nextRows) {
+            if (!usedNextRows.has(row)) {
+              newMerged.push({ ...row });
+            }
+          }
+        }
+        merged = newMerged;
+      }
+      let finalColumns = Array.from(mergedColumns);
+      if (keepCommonCols && previews.length > 1) {
+        finalColumns = previews.map(p => new Set(p.columns)).reduce((a, b) => new Set([...a].filter(x => b.has(x))));
+        finalColumns = Array.from(finalColumns);
+      }
+      const filteredRows = merged.map(row => {
+        const obj = {};
+        finalColumns.forEach(c => obj[c] = row[c]);
+        return obj;
+      });
+      const mergedData = { columns: finalColumns, rows: filteredRows };
+      setMergedPreview(mergedData);
+      setLoading(false);
+      if (callback) callback(mergedData);
+    }, 400);
   }
 
   // Real Gemini summary for merged data
   async function handlePreviewSummary() {
-    doMerge();
     setShowSummary(false);
-    if (!mergedPreview || !mergedPreview.rows.length) {
-      setSummary("No merged data to summarize.");
-      setShowSummary(true);
-      return;
-    }
-    setSummary("Summarizing with Gemini...");
-    try {
-      // Only send a sample of rows and columns to avoid overloading Gemini
-      const sampleRows = mergedPreview.rows.slice(0, 10); // up to 10 rows for context
-      const sampleColumns = mergedPreview.columns;
-      const sampleData = sampleRows.map(row => {
-        const obj = {};
-        sampleColumns.forEach(col => { obj[col] = row[col]; });
-        return obj;
-      });
-      // Compose a prompt for a detailed, point-wise, and actionable summary
-      const prompt = `You are a highly skilled data analyst. The following data is the result of a '${mergeType}' merge operation performed on the selected sources: ${multiSources.join(", ")}.\n\nColumns: ${sampleColumns.join(", ")}\n\nSample merged rows (JSON):\n${JSON.stringify(sampleData, null, 2)}\n\nExplain the merged data in clear, concise, and actionable bullet points (not a paragraph).\n- Start with a brief explanation of the merge type and sources involved.\n- Highlight the most important insights, trends, outliers, and anomalies.\n- Note any correlations, missing data, or data quality issues.\n- Provide recommendations or next steps if possible.\n- Make sure each point is clear and easy to understand.\n- Do not use markdown symbols, just plain text. Start each point with a dash (-).`;
-      const res = await fetch("/api/gemini/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-      const j = await res.json();
-      if (j && (j.text || j.response)) {
-        // Remove unwanted markdown symbols for a cleaner summary
-        let cleanSummary = (j.text || j.response)
-          .replace(/[*_$#`~\-]+/g, '') // Remove *, _, $, #, `, ~, -
-          .replace(/\n{2,}/g, '\n')   // Collapse multiple newlines
-          .replace(/^\s+|\s+$/g, ''); // Trim
-        // Add dashes for bullet points if not present
-        cleanSummary = cleanSummary.split('\n').map(line => line.trim() ? `- ${line.trim()}` : '').filter(Boolean).join('\n');
-        setSummary(cleanSummary);
-      } else if (j && j.error) {
-        setSummary("Gemini summary unavailable: " + (j.details || j.error));
-      } else {
-        setSummary("Gemini summary unavailable");
+    handleMerge(async (mergedData) => {
+      if (!mergedData || !Array.isArray(mergedData.rows) || !mergedData.rows.length) {
+        setSummary("No merged data to summarize. Please ensure you have selected valid sources and performed a merge.");
+        setShowSummary(true);
+        return;
       }
-    } catch (err) {
-      setSummary("Gemini summary unavailable (error: " + (err.message || "unknown") + ")");
-    }
-    setShowSummary(true);
+      if (!mergedData.columns || !mergedData.columns.length) {
+        setSummary("No columns found in merged data. Please check your merge settings.");
+        setShowSummary(true);
+        return;
+      }
+      setSummary("Summarizing with Gemini...");
+      try {
+        // Only send a sample of rows and columns to avoid overloading Gemini
+        const sampleRows = mergedData.rows.slice(0, 10); // up to 10 rows for context
+        const sampleColumns = mergedData.columns;
+        // Convert sample data to CSV string
+        const csvHeader = sampleColumns.join(",");
+        const csvRows = sampleRows.map(row => sampleColumns.map(col => JSON.stringify(row[col] ?? "")).join(","));
+        const csvData = [csvHeader, ...csvRows].join("\n");
+        // Compose a question for Gemini
+        const question = `Please provide a clean, advanced, actionable summary of the merged data below.\n- Start with a brief explanation of the merge type and sources involved.\n- Highlight the most important insights, trends, outliers, and anomalies.\n- Note any correlations, missing data, or data quality issues.\n- Provide recommendations or next steps if possible.\n- Make sure each point is clear and easy to understand.\n- Do not use markdown symbols, just plain text. Start each point with a dash (-).`;
+        const res = await fetch("/api/gemini/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            csv_data: csvData,
+            row_count: mergedData.rows.length,
+            col_count: mergedData.columns.length
+          }),
+        });
+        const j = await res.json();
+        if (j && (j.text || j.response)) {
+          // Remove unwanted markdown symbols for a cleaner summary
+          let cleanSummary = (j.text || j.response)
+            .replace(/[*_$#`~\-]+/g, '') // Remove *, _, $, #, `, ~, -
+            .replace(/\n{2,}/g, '\n')   // Collapse multiple newlines
+            .replace(/^\s+|\s+$/g, ''); // Trim
+          // Add dashes for bullet points if not present
+          cleanSummary = cleanSummary.split('\n').map(line => line.trim() ? `- ${line.trim()}` : '').filter(Boolean).join('\n');
+          setSummary(cleanSummary);
+        } else if (j && j.error) {
+          setSummary("Gemini summary unavailable: " + (j.details || j.error || "No summary could be generated for the merged data. Please try with different data or merge settings."));
+        } else {
+          setSummary("Gemini summary unavailable: No summary could be generated for the merged data. Please try with different data or merge settings.");
+        }
+      } catch (err) {
+        setSummary("Gemini summary unavailable (error: " + (err.message || "unknown") + ")");
+      }
+      setShowSummary(true);
+    });
   }
 
   return (
@@ -211,7 +280,6 @@ export default function MultiSourcePage({ multiSources = [] }) {
           />
           {mergedPreview && (
             <div style={{ marginTop: 24 }}>
-              <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 8 }}>Merged Preview Table</div>
               <div style={{
                 background: '#fff',
                 border: '1px solid #eee',
@@ -258,15 +326,14 @@ export default function MultiSourcePage({ multiSources = [] }) {
                   <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="9" y="9" width="7" height="10" rx="2" stroke="#222" strokeWidth="1.5"/><rect x="5" y="5" width="7" height="10" rx="2" fill="#fff" stroke="#222" strokeWidth="1.5"/></svg>
                 </button>
               </div>
-              {/* Advanced, clean, point-wise Gemini summary */}
+              {/* Advanced, clean, point-wise Gemini summary (matches UploadPage style) */}
               <div style={{ fontSize: 18, color: '#222', marginBottom: 24, position: 'relative' }}>
                 {(() => {
-                  // Advanced splitting: split on dash, bullet, or sentence, remove empty, trim, and deduplicate
                   let points = summary
-                    .split(/\s*-\s+|\n|(?<=\.)\s+/)
-                    .map(p => p.trim())
-                    .filter((p, i, arr) => p.length > 0 && arr.indexOf(p) === i);
-                  points = points.map(p => p.replace(/^[-•\d.\s]+/, ''));
+                    .replace(/[*#`>]+/g, '')
+                    .split(/\n|(?<=\.)\s+/)
+                    .map(p => p.trim().replace(/^[-–—]\s*/, '')) // Remove leading hyphens/dashes
+                    .filter(p => p.length > 2 && !/^of course$/i.test(p) && !/^here is a summary/i.test(p) && !/^the analysis is based/i.test(p));
                   return (
                     <ul style={{ margin: 0, paddingLeft: 24 }}>
                       {points.map((point, idx) => (
@@ -278,7 +345,7 @@ export default function MultiSourcePage({ multiSources = [] }) {
               </div>
               <div>
                 {/* GeminiChatBox for merged data */}
-                <GeminiChatBox contextData={summary.replace(/[*_$#`~\-]+/g, '').replace(/\n{2,}/g, '\n').replace(/^\s+|\s+$/g, '')} />
+                <GeminiChatBox contextData={summary.replace(/[*_$#`~\-]+/g, '').replace(/\n{2,}/g, '\n').replace(/^\s+|\s+$/g, '')} persona={persona} />
               </div>
             </div>
           )}

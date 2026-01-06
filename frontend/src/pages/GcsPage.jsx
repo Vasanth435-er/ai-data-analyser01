@@ -46,11 +46,14 @@ export default function GcsPage({ setPreviewData }) {
   const [preview, setPreview] = useState("");
   const [summary, setSummary] = useState("");
   const [geminiSummary, setGeminiSummary] = useState("");
+  const [verifiedMetrics, setVerifiedMetrics] = useState(null);
+  const [dateRange, setDateRange] = useState(null);
 
   // Status flags
   const [loadingBuckets, setLoadingBuckets] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [activeButton, setActiveButton] = useState(null); // 'preview' | 'summarize' | null
 
   // Feedback
   const [statusMsg, setStatusMsg] = useState("");
@@ -187,12 +190,12 @@ export default function GcsPage({ setPreviewData }) {
 
       const names = Array.isArray(j.buckets) ? j.buckets.map(b => b.name) : [];
       setBuckets(names);
-
       if (names.length) {
-        const first = names[0];
-        setSelectedBucket(first);
-        setTimeout(() => bucketRef.current?.focus?.(), 10);
-        await refreshFiles(first);
+        // Preserve selected bucket if still present
+        setSelectedBucket(prev => names.includes(prev) ? prev : "");
+        setFiles([]);
+        setSelectedFile("");
+        setTransientStatus("Select a bucket");
       } else {
         setSelectedBucket("");
         setFiles([]);
@@ -222,10 +225,10 @@ export default function GcsPage({ setPreviewData }) {
 
       const fileObjs = Array.isArray(j.files) ? j.files : [];
       setFiles(fileObjs);
-
       if (fileObjs.length) {
-        setSelectedFile(fileObjs[0].name);
-        setTimeout(() => fileRef.current?.focus?.(), 10);
+        // Preserve selected file if still present
+        setSelectedFile(prev => fileObjs.some(f => f.name === prev) ? prev : "");
+        setTransientStatus("Select a file");
       } else {
         setSelectedFile("");
         setTransientStatus("No files in bucket");
@@ -250,6 +253,7 @@ export default function GcsPage({ setPreviewData }) {
       return;
     }
     setAnalyzing(true);
+    setActiveButton('preview');
     setPreview("");
     setSummary("");
     setGeminiSummary("");
@@ -258,7 +262,7 @@ export default function GcsPage({ setPreviewData }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bucket: selectedBucket, filename: selectedFile, persona }),
+        body: JSON.stringify({ bucket: selectedBucket, filename: selectedFile, persona, full: true }),
       });
       const j = await res.json();
       if (!res.ok) {
@@ -268,12 +272,25 @@ export default function GcsPage({ setPreviewData }) {
         return;
       }
       setPreview(j.preview_text || "");
+      setVerifiedMetrics(j.verified_metrics || null);
+      setDateRange(j.date_range || null);
       if (setPreviewData && j.preview_text) {
+        // Parse CSV preview robustly and use preferred column order
+        const preferredOrder = [
+          'account_id', 'date', 'campaign_id', 'campaign_name', 'impressions', 'clicks', 'cost',
+          'Conversion', 'Conversion Value', 'Search Impression Share', 'All Conversion', 'All Conversion Value', 'Revenue', 'Average Order Value', 'Lead Revenue',
+          'all_conversions', 'ad_group_id', 'ad_group_name', 'ad_id', 'ad_name', 'keyword', 'search_term', 'landing_page', 'negative_keyword'
+        ];
         const lines = j.preview_text.split(/\r?\n/).filter(Boolean);
         if (lines.length > 1) {
-          const headers = lines[0].split(/\s{2,}|\t/).map(h => h.trim());
+          let headers = lines[0].split(",").map(h => h.trim());
+          // Reorder headers to preferred order if possible
+          headers = [
+            ...preferredOrder.filter(h => headers.includes(h)),
+            ...headers.filter(h => !preferredOrder.includes(h))
+          ];
           const rows = lines.slice(1).map(line => {
-            const cells = line.split(/\s{2,}|\t/).map(cell => cell.trim());
+            const cells = line.split(",").map(cell => cell.trim());
             const obj = {};
             headers.forEach((h, i) => obj[h] = cells[i]);
             return obj;
@@ -289,6 +306,7 @@ export default function GcsPage({ setPreviewData }) {
       if (setPreviewData) setPreviewData(null);
     } finally {
       setAnalyzing(false);
+      setActiveButton(null);
     }
   }
 
@@ -299,6 +317,7 @@ export default function GcsPage({ setPreviewData }) {
       return;
     }
     setAnalyzing(true);
+    setActiveButton('summarize');
     setSummary("");
     setGeminiSummary("");
     try {
@@ -316,13 +335,18 @@ export default function GcsPage({ setPreviewData }) {
       }
       setSummary(j.summary || "(no summary)");
       setGeminiSummary(j.gemini_summary || "");
+      setVerifiedMetrics(j.verified_metrics || null);
+      setDateRange(j.date_range || null);
       if (!j.gemini_summary && j.warning) setTransientStatus(j.warning);
     } catch (err) {
       console.error("Summary error:", err);
       setSummary("Fetch failed — backend not reachable");
       setGeminiSummary("");
+      setVerifiedMetrics(null);
+      setDateRange(null);
     } finally {
       setAnalyzing(false);
+      setActiveButton(null);
     }
   }
 
@@ -476,7 +500,12 @@ export default function GcsPage({ setPreviewData }) {
               onChange={(e) => {
                 const val = e.target.value;
                 setSelectedBucket(val);
-                refreshFiles(val);
+                if (val) {
+                  refreshFiles(val);
+                } else {
+                  setFiles([]);
+                  setSelectedFile("");
+                }
               }}
               style={select}
             >
@@ -552,16 +581,16 @@ export default function GcsPage({ setPreviewData }) {
               <button
                 style={secondaryButton}
                 onClick={fetchPreview}
-                disabled={!canAnalyze || analyzing}
+                disabled={!canAnalyze || (analyzing && activeButton === 'preview')}
               >
-                {analyzing ? "Processing..." : "Fetch Preview"}
+                {(analyzing && activeButton === 'preview') ? "Processing..." : "Fetch Preview"}
               </button>
               <button
                 style={button}
                 onClick={fetchSummary}
-                disabled={!canAnalyze || analyzing}
+                disabled={!canAnalyze || (analyzing && activeButton === 'summarize')}
               >
-                Summarize
+                {(analyzing && activeButton === 'summarize') ? "Processing..." : "Summarize"}
               </button>
               <button
                 style={button}
@@ -599,10 +628,33 @@ export default function GcsPage({ setPreviewData }) {
 
         {/* Preview */}
         {preview && (
-          <div style={{ marginTop: 12, width: '100%', maxWidth: 1100, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 24, border: '1px solid #eee' }}>
-            <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 18 }}>Preview (first ~64KB)</div>
-            <div style={{ overflowX: 'auto', width: '100%' }}>
-              <TablePreview preview={preview} />
+          <div style={{ marginTop: 12, width: '100%', maxWidth: 1100, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 24, border: '1px solid #eee', position: 'relative' }}>
+            <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 18 }}>
+              Preview (full data)
+            </div>
+            <button
+              title="Download preview table"
+              style={{ position: 'absolute', top: 24, right: 24, background: '#fff', border: '1px solid #222', borderRadius: '50%', width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(44,44,44,0.08)', cursor: 'pointer', transition: 'background 0.2s, box-shadow 0.2s' }}
+              onClick={() => {
+                const blob = new Blob([preview], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'preview.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+              onMouseOver={e => e.currentTarget.style.background = '#eee'}
+              onMouseOut={e => e.currentTarget.style.background = '#fff'}
+            >
+              <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 4v12m0 0l-4-4m4 4l4-4" stroke="#222" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><rect x="4" y="18" width="16" height="2" rx="1" fill="#222"/></svg>
+            </button>
+            <div style={{ overflowY: 'auto', overflowX: 'auto', width: '100%', maxHeight: 400, borderRadius: 8 }}>
+              <div style={{ minWidth: 900 }}>
+                <CsvTablePreview csv={preview} />
+              </div>
             </div>
           </div>
         )}
@@ -611,14 +663,32 @@ export default function GcsPage({ setPreviewData }) {
         {summary && (
           <div style={{ marginTop: 12, width: '100%', maxWidth: 900, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 32, border: '1px solid #eee' }}>
             <div style={{ fontWeight: 700, fontSize: 24, marginBottom: 18 }}>Summary</div>
+            {/* Date Range and Metrics Section */}
+            <div style={{ marginTop: 8, marginBottom: 18, fontSize: 16, color: '#222', background: '#f8f8f8', borderRadius: 8, padding: 18, border: '1px solid #eee' }}>
+              {dateRange && dateRange.start && dateRange.end && (
+                <div style={{ marginBottom: 8 }}>
+                  <strong>Date Range:</strong> {dateRange.start} to {dateRange.end}
+                </div>
+              )}
+              {verifiedMetrics && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+                  {Object.entries(verifiedMetrics).map(([k, v]) => (
+                    <div key={k} style={{ minWidth: 160, marginBottom: 6 }}>
+                      <span style={{ color: '#666', fontSize: 14 }}>{k.replace(/_/g, ' ').replace('total ', 'Total ').replace('avg ', 'Avg. ')}</span><br />
+                      <span style={{ fontWeight: 700, fontSize: 17 }}>{v !== null && v !== undefined ? v : '-'}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <div style={{ fontSize: 18, color: '#222' }}>{summary}</div>
           </div>
         )}
 
         {/* Gemini */}
         {geminiSummary && (
-          <div style={{ marginTop: 12, position: 'relative' }}>
-            <div style={{ ...blockTitle, color: '#111', position: 'relative', minHeight: 36 }}>
+          <div style={{ marginTop: 12, position: 'relative', width: '100%', maxWidth: 900, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 24, border: '1px solid #eee' }}>
+            <div style={{ color: '#111', position: 'relative', minHeight: 36, fontWeight: 700, fontSize: 20, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
               Gemini AI Insights
               <button
                 title="Copy summary"
@@ -645,24 +715,41 @@ export default function GcsPage({ setPreviewData }) {
                 <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="9" y="9" width="7" height="10" rx="2" stroke="#222" strokeWidth="1.5"/><rect x="5" y="5" width="7" height="10" rx="2" fill="#fff" stroke="#222" strokeWidth="1.5"/></svg>
               </button>
             </div>
-            <div style={{
-              background: '#fff',
-              border: '1px solid #222',
-              borderRadius: 6,
-              padding: 16,
-              fontStyle: 'normal',
-              color: '#111',
-              fontSize: 17,
-              marginTop: 8
-            }}>
-              <MarkdownText text={geminiSummary} />
+            <div
+              style={{
+                background: "#fff",
+                padding: 12,
+                border: "1px solid #222",
+                color: "#111",
+                fontStyle: 'normal',
+                borderRadius: 6,
+                fontSize: 17,
+                marginTop: 8,
+                position: 'relative'
+              }}
+            >
+              {/* Advanced, clean, point-wise Gemini summary */}
+              {(() => {
+                let points = geminiSummary
+                  .replace(/[*#`>]+/g, '')
+                  .split(/\n|(?<=\.)\s+/)
+                  .map(p => p.trim().replace(/^[-–—]\s*/, '')) // Remove leading hyphens/dashes
+                  .filter(p => p.length > 2 && !/^of course$/i.test(p) && !/^here is a summary/i.test(p) && !/^the analysis is based/i.test(p));
+                return (
+                  <ul style={{ margin: 0, paddingLeft: 24 }}>
+                    {points.map((point, idx) => (
+                      <li key={idx} style={{ marginBottom: 8 }}>{point}</li>
+                    ))}
+                  </ul>
+                );
+              })()}
             </div>
           </div>
         )}
 
         {/* Gemini Chat Box: only show after summarize */}
         {summary && (
-          <GeminiChatBox contextData={summary} />
+          <GeminiChatBox contextData={summary} persona={persona} />
         )}
 
         {/* Footer / Status */}
@@ -676,36 +763,51 @@ export default function GcsPage({ setPreviewData }) {
   );
 }
 
-// Helper component for pretty table preview
-function TablePreview({ preview }) {
-  if (!preview) return null;
-  const lines = preview.split(/\r?\n/).filter(Boolean);
-  if (lines.length < 2) return <pre>{preview}</pre>;
-  const headers = lines[0].split(/\s{2,}|\t/).map(h => h.trim());
-  const rows = lines.slice(1).map(line => line.split(/\s{2,}|\t/).map(cell => cell.trim()));
+// Helper component for pretty table preview (CSV robust)
+function CsvTablePreview({ csv }) {
+  if (!csv) return null;
+  const preferredOrder = [
+    'account_id', 'date', 'campaign_id', 'campaign_name', 'impressions', 'clicks', 'cost',
+    'Conversion', 'Conversion Value', 'Search Impression Share', 'All Conversion', 'All Conversion Value', 'Revenue', 'Average Order Value', 'Lead Revenue',
+    'all_conversions', 'ad_group_id', 'ad_group_name', 'ad_id', 'ad_name', 'keyword', 'search_term', 'landing_page', 'negative_keyword'
+  ];
+  const lines = csv.split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return <pre>{csv}</pre>;
+  let headers = lines[0].split(",").map(h => h.trim());
+  headers = headers.filter(h => h && h.toLowerCase() !== 'unknown' && !h.startsWith('Unnamed:'));
+  headers = [
+    ...preferredOrder.filter(h => headers.includes(h)),
+    ...headers.filter(h => !preferredOrder.includes(h))
+  ];
+  // Parse rows as objects: {header: value}
+  const rows = lines.slice(1).map(line => {
+    const cells = line.split(",");
+    const obj = {};
+    headers.forEach((h) => {
+      // Find the index of this header in the original header row
+      const origIdx = lines[0].split(",").map(hh => hh.trim()).indexOf(h);
+      obj[h] = origIdx >= 0 ? (cells[origIdx] ?? "") : "";
+    });
+    return obj;
+  });
   return (
     <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15, background: '#fff' }}>
       <thead>
         <tr>
           {headers.map((h, i) => (
-            <th key={i} style={{ border: '1px solid #222', background: '#fff', color: '#111', padding: '8px 10px', fontWeight: 700 }}>{h}</th>
+            <th key={i} style={{ border: '1px solid #222', background: '#fff', color: '#111', padding: '8px 10px', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
           ))}
         </tr>
       </thead>
       <tbody>
         {rows.map((row, i) => (
           <tr key={i} style={{ background: '#fff' }}>
-            {row.map((cell, j) => (
-              <td key={j} style={{ border: '1px solid #222', color: '#111', padding: '8px 10px' }}>{cell}</td>
+            {headers.map((h, j) => (
+              <td key={j} style={{ border: '1px solid #222', color: '#111', padding: '8px 10px', whiteSpace: 'nowrap' }}>{row[h]}</td>
             ))}
           </tr>
         ))}
       </tbody>
     </table>
   );
-}
-
-// Helper for rendering markdown/HTML
-function MarkdownText({ text }) {
-  return <ReactMarkdown>{text}</ReactMarkdown>;
 }

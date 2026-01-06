@@ -141,14 +141,25 @@ def build_gaql_query(report_type: str, start_date: str, end_date: str) -> str:
     if report_type == "campaign":
         return f"""
             SELECT
-              campaign.id,
-              campaign.name,
-              metrics.impressions,
-              metrics.clicks,
-              metrics.cost_micros,
-              metrics.conversions,
-              metrics.all_conversions,
-              segments.date
+                campaign.id,
+                campaign.name,
+                metrics.impressions,
+                metrics.clicks,
+                metrics.cost_micros,
+                metrics.conversions,
+                metrics.conversions_value,
+                metrics.ctr,
+                metrics.average_cpc,
+                metrics.average_cpm,
+                metrics.engagements,
+                metrics.interactions,
+                metrics.top_impression_percentage,
+                metrics.value_per_conversion,
+                metrics.value_per_all_conversions,
+                metrics.conversions_from_interactions_rate,
+                metrics.cost_per_conversion,
+                metrics.cost_per_all_conversions,
+                segments.date
             FROM campaign
             WHERE segments.date BETWEEN '{start}' AND '{end}'
             ORDER BY segments.date
@@ -157,19 +168,34 @@ def build_gaql_query(report_type: str, start_date: str, end_date: str) -> str:
     if report_type == "ad_group":
         return f"""
             SELECT
-              ad_group.id,
-              ad_group.name,
-              campaign.id,
-              campaign.name,
-              metrics.impressions,
-              metrics.clicks,
-              metrics.cost_micros,
-              metrics.conversions,
-              segments.date
+                ad_group.id,
+                ad_group.name,
+                ad_group.status,
+                ad_group.type,
+                campaign.id,
+                campaign.name,
+                metrics.impressions,
+                metrics.clicks,
+                metrics.cost_micros,
+                metrics.conversions,
+                metrics.conversions_value,
+                metrics.ctr,
+                metrics.average_cpc,
+                metrics.average_cpm,
+                metrics.engagements,
+                metrics.interactions,
+                metrics.top_impression_percentage,
+                metrics.value_per_conversion,
+                metrics.value_per_all_conversions,
+                metrics.conversions_from_interactions_rate,
+                metrics.cost_per_conversion,
+                metrics.cost_per_all_conversions,
+                segments.date
             FROM ad_group
             WHERE segments.date BETWEEN '{start}' AND '{end}'
             ORDER BY segments.date
         """
+
 
     if report_type == "ad":
         return f"""
@@ -193,39 +219,59 @@ def build_gaql_query(report_type: str, start_date: str, end_date: str) -> str:
     if report_type == "keyword":
         return f"""
             SELECT
-              ad_group.id,
-              ad_group.name,
-              campaign.id,
-              campaign.name,
-              ad_group_criterion.criterion_id,
-              ad_group_criterion.keyword.text,
-              ad_group_criterion.status,
-              ad_group_criterion.negative,
-              metrics.impressions,
-              metrics.clicks,
-              metrics.cost_micros,
-              metrics.conversions,
-              segments.date
-            FROM ad_group_criterion
+                ad_group_criterion.keyword.text,
+                ad_group.id,
+                ad_group.name,
+                campaign.id,
+                campaign.name,
+                metrics.impressions,
+                metrics.clicks,
+                metrics.cost_micros,
+                metrics.conversions,
+                metrics.conversions_value,
+                metrics.ctr,
+                metrics.average_cpc,
+                metrics.average_cpm,
+                metrics.engagements,
+                metrics.interactions,
+                metrics.top_impression_percentage,
+                metrics.value_per_conversion,
+                metrics.value_per_all_conversions,
+                metrics.conversions_from_interactions_rate,
+                metrics.cost_per_conversion,
+                metrics.cost_per_all_conversions,
+                ad_group_criterion.keyword.match_type,
+                ad_group_criterion.status,
+                ad_group_criterion.type,
+                segments.date
+            FROM keyword_view
             WHERE segments.date BETWEEN '{start}' AND '{end}'
-              AND ad_group_criterion.type = KEYWORD
             ORDER BY segments.date
         """
 
     if report_type == "search_terms":
         return f"""
             SELECT
-              campaign.id,
-              campaign.name,
-              ad_group.id,
-              ad_group.name,
-              search_term_view.search_term,
-              search_term_view.status,
-              metrics.impressions,
-              metrics.clicks,
-              metrics.cost_micros,
-              metrics.conversions,
-              segments.date
+                campaign.id,
+                campaign.name,
+                ad_group.id,
+                ad_group.name,
+                search_term_view.search_term,
+                metrics.impressions,
+                metrics.clicks,
+                metrics.cost_micros,
+                metrics.conversions,
+                metrics.conversions_value,
+                metrics.ctr,
+                metrics.average_cpc,
+                metrics.engagements,
+                metrics.interactions,
+                metrics.top_impression_percentage,
+                metrics.conversions_from_interactions_rate,
+                segments.date,
+                segments.keyword.info.match_type,
+                segments.keyword.info.text,
+                segments.search_term_match_source
             FROM search_term_view
             WHERE segments.date BETWEEN '{start}' AND '{end}'
             ORDER BY segments.date
@@ -234,35 +280,41 @@ def build_gaql_query(report_type: str, start_date: str, end_date: str) -> str:
     if report_type == "landing_page":
         return f"""
             SELECT
-              campaign.id,
-              campaign.name,
-              landing_page_view.unexpanded_final_url,
-              metrics.impressions,
-              metrics.clicks,
-              metrics.cost_micros,
-              metrics.conversions,
-              segments.date
+                campaign.id,
+                campaign.name,
+                landing_page_view.unexpanded_final_url,
+                metrics.impressions,
+                metrics.clicks,
+                metrics.cost_micros,
+                metrics.average_cpc,
+                metrics.ctr,
+                metrics.conversions,
+                metrics.conversions_value,
+                metrics.engagements,
+                metrics.interactions,
+                metrics.conversions_from_interactions_rate,
+                segments.device,
+                segments.date
             FROM landing_page_view
             WHERE segments.date BETWEEN '{start}' AND '{end}'
             ORDER BY segments.date
         """
 
+
     if report_type == "negative_keywords":
         return f"""
             SELECT
-              campaign.id,
-              campaign.name,
-              ad_group.id,
-              ad_group.name,
-              ad_group_criterion.criterion_id,
-              ad_group_criterion.keyword.text,
-              ad_group_criterion.status,
-              ad_group_criterion.negative,
-              segments.date
+                campaign.id,
+                campaign.name,
+                ad_group.id,
+                ad_group.name,
+                ad_group_criterion.criterion_id,
+                ad_group_criterion.keyword.text,
+                ad_group_criterion.status,
+                ad_group_criterion.negative
             FROM ad_group_criterion
             WHERE ad_group_criterion.negative = TRUE
-              AND segments.date BETWEEN '{start}' AND '{end}'
-            ORDER BY segments.date
+            ORDER BY campaign.id, ad_group.id, ad_group_criterion.criterion_id
         """
 
     raise ValueError(f"Unsupported report_type '{report_type}'.")
@@ -296,9 +348,21 @@ def fetch_report(ads_client, customer_id: str, report_type: str, start_date: str
                         "campaign_name": getattr(row.campaign, "name", None),
                         "impressions": getattr(row.metrics, "impressions", None),
                         "clicks": getattr(row.metrics, "clicks", None),
-                        "cost_micros": getattr(row.metrics, "cost_micros", None),
+                        "cost": getattr(row.metrics, "cost_micros", None) / 1e6 if getattr(row.metrics, "cost_micros", None) is not None else None,
                         "conversions": getattr(row.metrics, "conversions", None),
-                        "all_conversions": getattr(row.metrics, "all_conversions", None),
+                        "conversions_value": getattr(row.metrics, "conversions_value", None),
+                        "ctr": getattr(row.metrics, "ctr", None),
+                        "average_cpc": getattr(row.metrics, "average_cpc", None) / 1e6 if getattr(row.metrics, "average_cpc", None) is not None else None,
+                        "average_cpm": getattr(row.metrics, "average_cpm", None) / 1e6 if getattr(row.metrics, "average_cpm", None) is not None else None,
+                        "engagements": getattr(row.metrics, "engagements", None),
+                        "interactions": getattr(row.metrics, "interactions", None),
+                        "top_impression_percentage": getattr(row.metrics, "top_impression_percentage", None),
+                        "value_per_conversion": getattr(row.metrics, "value_per_conversion", None),
+                        "value_per_all_conversions": getattr(row.metrics, "value_per_all_conversions", None),
+                        "conversions_from_interactions_rate": getattr(row.metrics, "conversions_from_interactions_rate", None),
+                        "cost_per_conversion": getattr(row.metrics, "cost_per_conversion", None) / 1e6 if getattr(row.metrics, "cost_per_conversion", None) is not None else None,
+                        "cost_per_all_conversions": getattr(row.metrics, "cost_per_all_conversions", None) / 1e6 if getattr(row.metrics, "cost_per_all_conversions", None) is not None else None,
+                        "date": str(getattr(row.segments, "date", None)),
                     })
 
                 elif report_type == "ad_group":
@@ -306,28 +370,43 @@ def fetch_report(ads_client, customer_id: str, report_type: str, start_date: str
                         "date": str(getattr(row.segments, "date", None)),
                         "ad_group_id": getattr(row.ad_group, "id", None),
                         "ad_group_name": getattr(row.ad_group, "name", None),
+                        "ad_group_status": getattr(row.ad_group, "status", None),
+                        "ad_group_type": getattr(row.ad_group, "type", None),
                         "campaign_id": getattr(row.campaign, "id", None),
                         "campaign_name": getattr(row.campaign, "name", None),
                         "impressions": getattr(row.metrics, "impressions", None),
                         "clicks": getattr(row.metrics, "clicks", None),
-                        "cost_micros": getattr(row.metrics, "cost_micros", None),
+                        "cost": getattr(row.metrics, "cost_micros", None) / 1e6 if getattr(row.metrics, "cost_micros", None) is not None else None,
                         "conversions": getattr(row.metrics, "conversions", None),
+                        "conversions_value": getattr(row.metrics, "conversions_value", None),
+                        "ctr": getattr(row.metrics, "ctr", None),
+                        "average_cpc": getattr(row.metrics, "average_cpc", None) / 1e6 if getattr(row.metrics, "average_cpc", None) is not None else None,
+                        "average_cpm": getattr(row.metrics, "average_cpm", None) / 1e6 if getattr(row.metrics, "average_cpm", None) is not None else None,
+                        "engagements": getattr(row.metrics, "engagements", None),
+                        "interactions": getattr(row.metrics, "interactions", None),
+                        "top_impression_percentage": getattr(row.metrics, "top_impression_percentage", None),
+                        "value_per_conversion": getattr(row.metrics, "value_per_conversion", None),
+                        "value_per_all_conversions": getattr(row.metrics, "value_per_all_conversions", None),
+                        "conversions_from_interactions_rate": getattr(row.metrics, "conversions_from_interactions_rate", None),
+                        "cost_per_conversion": getattr(row.metrics, "cost_per_conversion", None) / 1e6 if getattr(row.metrics, "cost_per_conversion", None) is not None else None,
+                        "cost_per_all_conversions": getattr(row.metrics, "cost_per_all_conversions", None) / 1e6 if getattr(row.metrics, "cost_per_all_conversions", None) is not None else None,
+                        "date": str(getattr(row.segments, "date", None)),
                     })
 
                 elif report_type == "ad":
-                    ad_obj = getattr(getattr(row, "ad_group_ad", None), "ad", None)
                     results.append({
                         "date": str(getattr(row.segments, "date", None)),
-                        "ad_id": getattr(ad_obj, "id", None),
-                        "ad_name": getattr(ad_obj, "name", None),
+                        "ad_id": getattr(getattr(row, "ad_group_ad", None), "ad", None) and getattr(getattr(row.ad_group_ad, "ad", None), "id", None),
+                        "ad_name": getattr(getattr(row, "ad_group_ad", None), "ad", None) and getattr(getattr(row.ad_group_ad, "ad", None), "name", None),
                         "ad_group_id": getattr(row.ad_group, "id", None),
                         "ad_group_name": getattr(row.ad_group, "name", None),
                         "campaign_id": getattr(row.campaign, "id", None),
                         "campaign_name": getattr(row.campaign, "name", None),
                         "impressions": getattr(row.metrics, "impressions", None),
                         "clicks": getattr(row.metrics, "clicks", None),
-                        "cost_micros": getattr(row.metrics, "cost_micros", None),
+                        "cost": getattr(row.metrics, "cost_micros", None) / 1e6 if getattr(row.metrics, "cost_micros", None) is not None else None,
                         "conversions": getattr(row.metrics, "conversions", None),
+                        "date": str(getattr(row.segments, "date", None)),
                     })
 
                 elif report_type == "keyword":
@@ -337,14 +416,27 @@ def fetch_report(ads_client, customer_id: str, report_type: str, start_date: str
                         "campaign_name": getattr(row.campaign, "name", None),
                         "ad_group_id": getattr(row.ad_group, "id", None),
                         "ad_group_name": getattr(row.ad_group, "name", None),
-                        "criterion_id": getattr(row.ad_group_criterion, "criterion_id", None),
                         "keyword_text": getattr(getattr(row.ad_group_criterion, "keyword", None), "text", None),
-                        "status": str(getattr(row.ad_group_criterion, "status", None)),
-                        "negative": bool(getattr(row.ad_group_criterion, "negative", False)),
+                        "match_type": getattr(getattr(row.ad_group_criterion, "keyword", None), "match_type", None),
+                        "status": getattr(row.ad_group_criterion, "status", None),
+                        "type": getattr(row.ad_group_criterion, "type", None),
                         "impressions": getattr(row.metrics, "impressions", None),
                         "clicks": getattr(row.metrics, "clicks", None),
-                        "cost_micros": getattr(row.metrics, "cost_micros", None),
+                        "cost": getattr(row.metrics, "cost_micros", None) / 1e6 if getattr(row.metrics, "cost_micros", None) is not None else None,
                         "conversions": getattr(row.metrics, "conversions", None),
+                        "conversions_value": getattr(row.metrics, "conversions_value", None),
+                        "ctr": getattr(row.metrics, "ctr", None),
+                        "average_cpc": getattr(row.metrics, "average_cpc", None) / 1e6 if getattr(row.metrics, "average_cpc", None) is not None else None,
+                        "average_cpm": getattr(row.metrics, "average_cpm", None) / 1e6 if getattr(row.metrics, "average_cpm", None) is not None else None,
+                        "engagements": getattr(row.metrics, "engagements", None),
+                        "interactions": getattr(row.metrics, "interactions", None),
+                        "top_impression_percentage": getattr(row.metrics, "top_impression_percentage", None),
+                        "value_per_conversion": getattr(row.metrics, "value_per_conversion", None),
+                        "value_per_all_conversions": getattr(row.metrics, "value_per_all_conversions", None),
+                        "conversions_from_interactions_rate": getattr(row.metrics, "conversions_from_interactions_rate", None),
+                        "cost_per_conversion": getattr(row.metrics, "cost_per_conversion", None) / 1e6 if getattr(row.metrics, "cost_per_conversion", None) is not None else None,
+                        "cost_per_all_conversions": getattr(row.metrics, "cost_per_all_conversions", None) / 1e6 if getattr(row.metrics, "cost_per_all_conversions", None) is not None else None,
+                        "date": str(getattr(row.segments, "date", None)),
                     })
 
                 elif report_type == "search_terms":
@@ -355,11 +447,20 @@ def fetch_report(ads_client, customer_id: str, report_type: str, start_date: str
                         "ad_group_id": getattr(row.ad_group, "id", None),
                         "ad_group_name": getattr(row.ad_group, "name", None),
                         "search_term": getattr(row.search_term_view, "search_term", None),
-                        "status": str(getattr(row.search_term_view, "status", None)),
                         "impressions": getattr(row.metrics, "impressions", None),
                         "clicks": getattr(row.metrics, "clicks", None),
-                        "cost_micros": getattr(row.metrics, "cost_micros", None),
+                        "cost": getattr(row.metrics, "cost_micros", None) / 1e6 if getattr(row.metrics, "cost_micros", None) is not None else None,
                         "conversions": getattr(row.metrics, "conversions", None),
+                        "conversions_value": getattr(row.metrics, "conversions_value", None),
+                        "ctr": getattr(row.metrics, "ctr", None),
+                        "average_cpc": getattr(row.metrics, "average_cpc", None) / 1e6 if getattr(row.metrics, "average_cpc", None) is not None else None,
+                        "engagements": getattr(row.metrics, "engagements", None),
+                        "interactions": getattr(row.metrics, "interactions", None),
+                        "top_impression_percentage": getattr(row.metrics, "top_impression_percentage", None),
+                        "conversions_from_interactions_rate": getattr(row.metrics, "conversions_from_interactions_rate", None),
+                        "keyword_match_type": getattr(getattr(row.segments, "keyword", None), "info", None) and getattr(getattr(getattr(row.segments, "keyword", None), "info", None), "match_type", None),
+                        "keyword_text": getattr(getattr(row.segments, "keyword", None), "info", None) and getattr(getattr(getattr(row.segments, "keyword", None), "info", None), "text", None),
+                        "search_term_match_source": getattr(row.segments, "search_term_match_source", None),
                     })
 
                 elif report_type == "landing_page":
@@ -367,24 +468,30 @@ def fetch_report(ads_client, customer_id: str, report_type: str, start_date: str
                         "date": str(getattr(row.segments, "date", None)),
                         "campaign_id": getattr(row.campaign, "id", None),
                         "campaign_name": getattr(row.campaign, "name", None),
-                        "final_url": getattr(row.landing_page_view, "unexpanded_final_url", None),
+                        "landing_page_url": getattr(row.landing_page_view, "unexpanded_final_url", None),
                         "impressions": getattr(row.metrics, "impressions", None),
                         "clicks": getattr(row.metrics, "clicks", None),
-                        "cost_micros": getattr(row.metrics, "cost_micros", None),
+                        "cost": getattr(row.metrics, "cost_micros", None) / 1e6 if getattr(row.metrics, "cost_micros", None) is not None else None,
+                        "average_cpc": getattr(row.metrics, "average_cpc", None) / 1e6 if getattr(row.metrics, "average_cpc", None) is not None else None,
+                        "ctr": getattr(row.metrics, "ctr", None),
                         "conversions": getattr(row.metrics, "conversions", None),
+                        "conversions_value": getattr(row.metrics, "conversions_value", None),
+                        "engagements": getattr(row.metrics, "engagements", None),
+                        "interactions": getattr(row.metrics, "interactions", None),
+                        "conversions_from_interactions_rate": getattr(row.metrics, "conversions_from_interactions_rate", None),
+                        "device": getattr(row.segments, "device", None),
                     })
 
                 elif report_type == "negative_keywords":
                     results.append({
-                        "date": str(getattr(row.segments, "date", None)),
                         "campaign_id": getattr(row.campaign, "id", None),
                         "campaign_name": getattr(row.campaign, "name", None),
                         "ad_group_id": getattr(row.ad_group, "id", None),
                         "ad_group_name": getattr(row.ad_group, "name", None),
                         "criterion_id": getattr(row.ad_group_criterion, "criterion_id", None),
                         "keyword_text": getattr(getattr(row.ad_group_criterion, "keyword", None), "text", None),
-                        "status": str(getattr(row.ad_group_criterion, "status", None)),
-                        "negative": True,
+                        "status": getattr(row.ad_group_criterion, "status", None),
+                        "negative": getattr(row.ad_group_criterion, "negative", None),
                     })
 
                 else:
