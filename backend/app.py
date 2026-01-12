@@ -138,6 +138,9 @@ def gemini_vertexai_chat():
     if not question or not csv_data:
         return jsonify({"error": "Missing question or data"}), 400
     persona = data.get("persona", "General")
+    # Debug logging for received data
+    print("[Gemini Chat] Received row_count:", row_count, "col_count:", col_count)
+    print("[Gemini Chat] First 500 chars of CSV data:", csv_data[:500])
     import re
     import pandas as pd
     # Use hash of csv_data for cache key

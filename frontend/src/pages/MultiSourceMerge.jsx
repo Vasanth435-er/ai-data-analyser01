@@ -35,9 +35,11 @@ export default function MultiSourceMerge({ mergeKeys, setMergeKeys, mergeType, s
             textAlign: 'left',
             cursor: 'pointer',
             display: 'flex',
-            flexWrap: 'wrap',
+            flexWrap: 'wrap', // ensures tags wrap to next line
             gap: 8,
-            alignItems: 'center',
+            alignItems: 'flex-start', // aligns tags to top for multi-line
+            maxHeight: 80, // limit height, allow wrapping
+            overflowY: 'auto', // scroll if too many tags
           }}
           onClick={() => setDropdownOpen(v => !v)}
         >

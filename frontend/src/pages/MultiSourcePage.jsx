@@ -198,12 +198,12 @@ export default function MultiSourcePage({ multiSources = [] }) {
       }
       setSummary("Summarizing with Gemini...");
       try {
-        // Only send a sample of rows and columns to avoid overloading Gemini
-        const sampleRows = mergedData.rows.slice(0, 10); // up to 10 rows for context
-        const sampleColumns = mergedData.columns;
-        // Convert sample data to CSV string
-        const csvHeader = sampleColumns.join(",");
-        const csvRows = sampleRows.map(row => sampleColumns.map(col => JSON.stringify(row[col] ?? "")).join(","));
+        // Send ALL rows and columns to Gemini
+        const allRows = mergedData.rows;
+        const allColumns = mergedData.columns;
+        // Convert all data to CSV string
+        const csvHeader = allColumns.join(",");
+        const csvRows = allRows.map(row => allColumns.map(col => JSON.stringify(row[col] ?? "")).join(","));
         const csvData = [csvHeader, ...csvRows].join("\n");
         // Compose a question for Gemini
         const question = `Please provide a clean, advanced, actionable summary of the merged data below.\n- Start with a brief explanation of the merge type and sources involved.\n- Highlight the most important insights, trends, outliers, and anomalies.\n- Note any correlations, missing data, or data quality issues.\n- Provide recommendations or next steps if possible.\n- Make sure each point is clear and easy to understand.\n- Do not use markdown symbols, just plain text. Start each point with a dash (-).`;
@@ -213,8 +213,8 @@ export default function MultiSourcePage({ multiSources = [] }) {
           body: JSON.stringify({
             question,
             csv_data: csvData,
-            row_count: mergedData.rows.length,
-            col_count: mergedData.columns.length
+            row_count: allRows.length,
+            col_count: allColumns.length
           }),
         });
         const j = await res.json();
@@ -295,6 +295,12 @@ export default function MultiSourcePage({ multiSources = [] }) {
                   <MultiSourcePreviewTable mergedPreview={mergedPreview} />
                 </div>
               </div>
+            </div>
+          )}
+          {/* Loading indicator for summary */}
+          {loading && !showSummary && (
+            <div style={{ marginTop: 32, fontSize: 20, color: '#2563eb', fontWeight: 600 }}>
+              Loading summary...
             </div>
           )}
           {showSummary && (
