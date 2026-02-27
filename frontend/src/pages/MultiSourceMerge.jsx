@@ -17,8 +17,19 @@ export default function MultiSourceMerge({ mergeKeys, setMergeKeys, mergeType, s
   }, [dropdownOpen]);
 
   return (
-    <div style={{ marginBottom: 18 }}>
-      <div style={{ fontWeight: 700, marginBottom: 8 }}>Merge Keys</div>
+    <div
+      style={{
+        background: "#fff",
+        borderRadius: 16,
+        boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
+        padding: "32px 28px 24px 28px",
+        margin: "32px 0 0 0",
+        maxWidth: 900,
+        width: "100%",
+      }}
+    >
+      <div style={{ marginBottom: 18 }}>
+        <div style={{ fontWeight: 700, marginBottom: 8, color: '#2563eb' }}>Merge Keys</div>
       <div style={{ marginBottom: 12, position: 'relative', minWidth: 220, maxWidth: 600 }} ref={dropdownRef}>
         <button
           type="button"
@@ -89,68 +100,76 @@ export default function MultiSourceMerge({ mergeKeys, setMergeKeys, mergeType, s
         )}
       </div>
       <div style={{ marginBottom: 8 }}>
-        <span style={{ fontWeight: 600 }}>Select Merge Type</span>
-        <select value={mergeType} onChange={e => setMergeType(e.target.value)} style={{ marginLeft: 8, padding: 6 }}>
+        <span style={{ fontWeight: 700, fontSize: 16, color: '#2563eb' }}>Select Merge Type</span>
+        <select value={mergeType} onChange={e => setMergeType(e.target.value)} style={{
+          marginLeft: 12,
+          padding: '8px 12px',
+          borderRadius: 8,
+          border: '2px solid #2563eb',
+          fontSize: 15,
+          fontWeight: 600,
+          color: '#111',
+          background: '#fff',
+          cursor: 'pointer',
+          transition: 'border-color 0.2s',
+        }}>
           <option value="inner">inner</option>
           <option value="outer">outer</option>
           <option value="left">left</option>
           <option value="right">right</option>
         </select>
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input type="checkbox" checked={keepCommonCols} onChange={e => setKeepCommonCols(e.target.checked)} /> Keep only common columns
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
+        <input type="checkbox" checked={keepCommonCols} onChange={e => setKeepCommonCols(e.target.checked)} style={{ accentColor: '#2563eb', width: 16, height: 16, cursor: 'pointer' }} /> 
+        <span style={{ fontWeight: 500, color: '#111' }}>Keep only common columns</span>
       </label>
       <div style={{ marginTop: 18, display: 'flex', gap: 12 }}>
         <button
           style={{
-            background: '#111',
+            background: '#2563eb',
             color: '#fff',
-            padding: '8px 18px',
+            padding: '10px 24px',
             borderRadius: 8,
             fontWeight: 700,
             fontSize: 16,
             border: 'none',
-            marginRight: 0,
-            boxShadow: '0 2px 8px rgba(44,44,44,0.08)',
+            boxShadow: '0 2px 8px rgba(37, 99, 235, 0.24)',
             cursor: loading || mergeKeys.length === 0 ? 'not-allowed' : 'pointer',
-            transition: 'background 0.15s, box-shadow 0.15s, transform 0.08s',
+            transition: 'background 0.15s, box-shadow 0.15s',
             outline: 'none',
-            position: 'relative',
-            top: 0,
+            opacity: loading || mergeKeys.length === 0 ? 0.6 : 1,
           }}
           onClick={onMerge}
           disabled={loading || mergeKeys.length === 0}
-          onMouseDown={e => e.currentTarget.style.background = '#222'}
-          onMouseUp={e => e.currentTarget.style.background = '#111'}
-          onMouseLeave={e => e.currentTarget.style.background = '#111'}
+          onMouseEnter={e => !loading && mergeKeys.length > 0 && (e.currentTarget.style.background = '#1d4ed8')}
+          onMouseLeave={e => (e.currentTarget.style.background = '#2563eb')}
         >
           Preview Merge
         </button>
         <button
           style={{
-            background: '#111',
+            background: '#2563eb',
             color: '#fff',
-            padding: '8px 18px',
+            padding: '10px 24px',
             borderRadius: 8,
             fontWeight: 700,
             fontSize: 16,
             border: 'none',
-            boxShadow: '0 2px 8px rgba(44,44,44,0.08)',
+            boxShadow: '0 2px 8px rgba(37, 99, 235, 0.24)',
             cursor: loading || mergeKeys.length === 0 ? 'not-allowed' : 'pointer',
-            transition: 'background 0.15s, box-shadow 0.15s, transform 0.08s',
+            transition: 'background 0.15s, box-shadow 0.15s',
             outline: 'none',
-            position: 'relative',
-            top: 0,
+            opacity: loading || mergeKeys.length === 0 ? 0.6 : 1,
           }}
           onClick={onPreviewSummary}
           disabled={loading || mergeKeys.length === 0}
-          onMouseDown={e => e.currentTarget.style.background = '#222'}
-          onMouseUp={e => e.currentTarget.style.background = '#111'}
-          onMouseLeave={e => e.currentTarget.style.background = '#111'}
+          onMouseEnter={e => !loading && mergeKeys.length > 0 && (e.currentTarget.style.background = '#1d4ed8')}
+          onMouseLeave={e => (e.currentTarget.style.background = '#2563eb')}
         >
           Preview Summary
         </button>
       </div>
+    </div>
     </div>
   );
 }

@@ -351,55 +351,64 @@ export default function GcsPage({ setPreviewData }) {
   }
 
   // -----------------------------------------------------------------------------
-  // Styles (compact, neutral)
+  // Styles (matching UploadPage & GoogleAdsPage)
   // -----------------------------------------------------------------------------
   const pageStyle = {
     padding: 16,
     display: "flex",
-    justifyContent: "center",
+    flexDirection: "column",
+    width: "100%",
   };
 
   const cardStyle = {
     width: "100%",
-    maxWidth: 960,
-    border: "1px solid #ddd",
-    borderRadius: 8,
-    padding: 20,
+    maxWidth: 900,
+    border: "none",
+    borderRadius: 12,
+    padding: 0,
     fontFamily: "Inter, Arial, sans-serif",
     fontSize: 13,
     background: "#fff",
-    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+    boxShadow: "0 4px 20px rgba(26, 35, 126, 0.1)",
+    overflow: "hidden",
   };
 
   const headerRow = {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 8,
+    marginBottom: 0,
+    background: "linear-gradient(135deg, #1a237e 0%, #283593 50%, #3f51b5 100%)",
+    padding: "32px 40px",
+    color: "#fff",
   };
 
   const button = {
-    fontSize: 12,
-    padding: "6px 12px",
-    borderRadius: 4,
-    border: "1px solid #000",
-    backgroundColor: "#000",
+    fontSize: 13,
+    padding: "6px 14px",
+    borderRadius: 6,
+    border: "none",
+    backgroundColor: "#1a237e",
     color: "#fff",
     cursor: "pointer",
+    boxShadow: "0 2px 8px rgba(26, 35, 126, 0.2)",
+    transition: "all 0.3s ease",
+    fontWeight: 600,
+    height: 32,
   };
 
   const secondaryButton = {
     ...button,
-    backgroundColor: "#000",
+    backgroundColor: "#1a237e",
     color: "#fff",
-    border: "1px solid #000",
+    border: "none",
   };
 
   const dangerButton = {
     ...button,
     backgroundColor: "#fff",
-    color: "#000",
-    border: "1px solid #000",
+    color: "#1a237e",
+    border: "1px solid #e0e0e0",
   };
 
   const smallText = { fontSize: 12, color: "#666" };
@@ -409,52 +418,55 @@ export default function GcsPage({ setPreviewData }) {
     flexWrap: "wrap",
     gap: 12,
     alignItems: "flex-end",
-    paddingBottom: 12,
-    borderBottom: "1px solid #eee",
-    marginBottom: 12,
+    padding: "24px 40px",
+    borderBottom: "1px solid #e0e0e0",
+    marginBottom: 0,
   };
 
   const fieldCol = { display: "flex", flexDirection: "column", gap: 6 };
 
-  const label = { fontSize: 12, fontWeight: 600 };
+  const label = { fontSize: 12, fontWeight: 600, color: "#333" };
 
   const select = {
-    fontSize: 12,
-    height: 28,
-    padding: "2px 6px",
-    borderRadius: 4,
+    fontSize: 13,
+    height: 32,
+    padding: "4px 8px",
+    borderRadius: 6,
     border: "1px solid #ccc",
     minWidth: 160,
     background: "#fff",
+    color: "#000",
   };
 
-  const divider = { borderTop: "1px solid #eee", marginTop: 12, paddingTop: 8 };
+  const divider = { borderTop: "1px solid #e0e0e0", marginTop: 0, paddingTop: 20, paddingLeft: 40, paddingRight: 40, paddingBottom: 20 };
 
-  const blockTitle = { fontSize: 12, fontWeight: 600 };
+  const blockTitle = { fontSize: 14, fontWeight: 700, color: "#1a237e" };
 
   const preBlock = {
     whiteSpace: "pre-wrap",
     maxHeight: 300,
     overflow: "auto",
-    background: "#fafafa",
-    border: "1px solid #eee",
-    borderRadius: 6,
-    padding: 10,
+    background: "#f8f9fa",
+    border: "1px solid #e0e0e0",
+    borderRadius: 8,
+    padding: 12,
+    color: "#333",
   };
 
   const textBlock = {
     background: "#fff",
-    border: "1px solid #eee",
-    borderRadius: 6,
-    padding: 10,
+    border: "1px solid #e0e0e0",
+    borderRadius: 8,
+    padding: 12,
+    color: "#333",
   };
 
   const geminiBlock = {
     background: "#f0f7ff",
     border: "1px solid #b3d1ff",
-    borderRadius: 6,
-    padding: 10,
-    fontStyle: "italic",
+    borderRadius: 8,
+    padding: 12,
+    color: "#333",
   };
 
   // -----------------------------------------------------------------------------
@@ -465,7 +477,7 @@ export default function GcsPage({ setPreviewData }) {
       
       <div style={cardStyle}>
         <div style={headerRow}>
-          <h2 style={{ margin: 0 }}>Google Cloud Storage</h2>
+          <h2 style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Google Cloud Storage</h2>
           <div style={{ display: "flex", gap: 8 }}>
             {signedIn ? (
               <button style={button} onClick={handleSignOut}>Sign Out</button>
@@ -475,13 +487,13 @@ export default function GcsPage({ setPreviewData }) {
           </div>
         </div>
 
-        <div style={{ marginBottom: 8 }}>
+        <div style={{ marginBottom: 8, paddingLeft: 40, paddingRight: 40, paddingTop: 24 }}>
           <span style={smallText}>
             Mode: {selectionType === "single" ? "Single Data Source" : "Multiple Data Sources"}
           </span>
         </div>
 
-        <div style={{ marginBottom: 8 }}>
+        <div style={{ marginBottom: 8, paddingLeft: 40, paddingRight: 40 }}>
           <span style={smallText}>
             Signed in: {signedIn ? "Yes" : "No"} • {userInfo ? (userInfo.name || userInfo.email) : "No account info"}
           </span>
@@ -494,26 +506,50 @@ export default function GcsPage({ setPreviewData }) {
           {/* Bucket */}
           <div style={fieldCol}>
             <span style={label}>Bucket</span>
-            <select
-              ref={bucketRef}
-              value={selectedBucket}
-              onChange={(e) => {
-                const val = e.target.value;
-                setSelectedBucket(val);
-                if (val) {
-                  refreshFiles(val);
-                } else {
-                  setFiles([]);
-                  setSelectedFile("");
-                }
-              }}
-              style={select}
-            >
-              <option value="">{loadingBuckets ? "Loading..." : "Select bucket"}</option>
-              {buckets.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
+            <div style={{ position: 'relative' }}>
+              <select
+                ref={bucketRef}
+                value={selectedBucket}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedBucket(val);
+                  if (val) {
+                    refreshFiles(val);
+                  } else {
+                    setFiles([]);
+                    setSelectedFile("");
+                  }
+                }}
+                style={select}
+              >
+                <option value="">{loadingBuckets ? "Loading..." : "Select bucket"}</option>
+                {buckets.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+              {loadingBuckets && (
+                <span style={{
+                  position: 'absolute',
+                  right: 8,
+                  top: 8,
+                  width: 12,
+                  height: 12,
+                  display: 'inline-block',
+                  verticalAlign: 'middle',
+                }} title="Loading buckets">
+                  <span style={{
+                    display: 'inline-block',
+                    width: 12,
+                    height: 12,
+                    border: '2px solid #b3d1ff',
+                    borderTop: '2px solid #1565c0',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite',
+                  }} />
+                  <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+                </span>
+              )}
+            </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button style={button} onClick={refreshBuckets} disabled={!signedIn || loadingBuckets}>
                 {loadingBuckets ? "Loading..." : "Refresh"}
@@ -539,17 +575,41 @@ export default function GcsPage({ setPreviewData }) {
           {/* File */}
           <div style={fieldCol}>
             <span style={label}>File</span>
-            <select
-              ref={fileRef}
-              value={selectedFile}
-              onChange={(e) => setSelectedFile(e.target.value)}
-              style={select}
-            >
-              <option value="">{loadingFiles ? "Loading..." : "Select file"}</option>
-              {files.map((f) => (
-                <option key={f.name} value={f.name}>{f.name}</option>
-              ))}
-            </select>
+            <div style={{ position: 'relative' }}>
+              <select
+                ref={fileRef}
+                value={selectedFile}
+                onChange={(e) => setSelectedFile(e.target.value)}
+                style={select}
+              >
+                <option value="">{loadingFiles ? "Loading..." : "Select file"}</option>
+                {files.map((f) => (
+                  <option key={f.name} value={f.name}>{f.name}</option>
+                ))}
+              </select>
+              {loadingFiles && (
+                <span style={{
+                  position: 'absolute',
+                  right: 8,
+                  top: 8,
+                  width: 12,
+                  height: 12,
+                  display: 'inline-block',
+                  verticalAlign: 'middle',
+                }} title="Loading files">
+                  <span style={{
+                    display: 'inline-block',
+                    width: 12,
+                    height: 12,
+                    border: '2px solid #b3d1ff',
+                    borderTop: '2px solid #1565c0',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite',
+                  }} />
+                  <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+                </span>
+              )}
+            </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button
                 style={button}
@@ -615,43 +675,63 @@ export default function GcsPage({ setPreviewData }) {
         )}
 
         {signedIn && !hasBuckets && !loadingBuckets && (
-          <div style={{ marginTop: 8 }}>
+          <div style={{ marginTop: 8, paddingLeft: 40, paddingRight: 40 }}>
             <span style={smallText}>No buckets found or access denied. Ensure credentials are set and try Refresh.</span>
           </div>
         )}
 
         {signedIn && selectedBucket && !hasFiles && !loadingFiles && (
-          <div style={{ marginTop: 8 }}>
+          <div style={{ marginTop: 8, paddingLeft: 40, paddingRight: 40 }}>
             <span style={smallText}>No files found in bucket. Try a different bucket or upload files.</span>
           </div>
         )}
 
         {/* Preview */}
         {preview && (
-          <div style={{ marginTop: 12, width: '100%', maxWidth: 1100, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 24, border: '1px solid #eee', position: 'relative' }}>
-            <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 18 }}>
-              Preview (full data)
+          <div style={{ marginTop: 12, marginLeft: 20, marginRight: 20, marginBottom: 24, width: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 4px 20px rgba(26, 35, 126, 0.1)', border: '1px solid #e0e0e0', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ 
+              background: 'linear-gradient(135deg, #1a237e 0%, #283593 100%)',
+              padding: '16px 24px',
+              color: '#fff',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#fff' }}>
+                Preview (full data)
+              </h3>
+              <button
+                title="Download preview table"
+                style={{ 
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  borderRadius: '50%',
+                  width: 40,
+                  height: 40,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease',
+                }}
+                onClick={() => {
+                  const blob = new Blob([preview], { type: 'text/csv' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'preview.csv';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }}
+                onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.25)'}
+                onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
+              >
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white"><path d="M12 4v12m0 0l-4-4m4 4l4-4" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><rect x="4" y="18" width="16" height="2" rx="1" fill="white"/></svg>
+              </button>
             </div>
-            <button
-              title="Download preview table"
-              style={{ position: 'absolute', top: 24, right: 24, background: '#fff', border: '1px solid #222', borderRadius: '50%', width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(44,44,44,0.08)', cursor: 'pointer', transition: 'background 0.2s, box-shadow 0.2s' }}
-              onClick={() => {
-                const blob = new Blob([preview], { type: 'text/csv' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'preview.csv';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-              }}
-              onMouseOver={e => e.currentTarget.style.background = '#eee'}
-              onMouseOut={e => e.currentTarget.style.background = '#fff'}
-            >
-              <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 4v12m0 0l-4-4m4 4l4-4" stroke="#222" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><rect x="4" y="18" width="16" height="2" rx="1" fill="#222"/></svg>
-            </button>
-            <div style={{ overflowY: 'auto', overflowX: 'auto', width: '100%', maxHeight: 400, borderRadius: 8 }}>
+            <div style={{ overflowY: 'auto', overflowX: 'auto', width: '100%', maxHeight: 400, backgroundColor: '#fff' }}>
               <div style={{ minWidth: 900 }}>
                 <CsvTablePreview csv={preview} />
               </div>
@@ -661,10 +741,20 @@ export default function GcsPage({ setPreviewData }) {
 
         {/* Summary */}
         {summary && (
-          <div style={{ marginTop: 12, width: '100%', maxWidth: 900, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 32, border: '1px solid #eee' }}>
-            <div style={{ fontWeight: 700, fontSize: 24, marginBottom: 18 }}>Summary</div>
+          <div style={{ marginTop: 12, marginLeft: 20, marginRight: 20, marginBottom: 24, width: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 4px 20px rgba(26, 35, 126, 0.1)', padding: 28, border: '1px solid #e0e0e0' }}>
+            <div style={{ 
+              background: 'linear-gradient(135deg, #1a237e 0%, #283593 100%)',
+              padding: 20,
+              borderRadius: 8,
+              marginBottom: 20,
+              color: '#fff',
+            }}>
+              <div style={{ fontWeight: 800, fontSize: 20, marginBottom: 0, color: '#fff' }}>
+                Data Summary
+              </div>
+            </div>
             {/* Date Range and Metrics Section */}
-            <div style={{ marginTop: 8, marginBottom: 18, fontSize: 16, color: '#222', background: '#f8f8f8', borderRadius: 8, padding: 18, border: '1px solid #eee' }}>
+            <div style={{ marginTop: 8, marginBottom: 18, fontSize: 16, color: '#222', background: '#f8f9fa', borderRadius: 8, padding: 18, border: '1px solid #e0e0e0' }}>
               {dateRange && dateRange.start && dateRange.end && (
                 <div style={{ marginBottom: 8 }}>
                   <strong>Date Range:</strong> {dateRange.start} to {dateRange.end}
@@ -672,69 +762,109 @@ export default function GcsPage({ setPreviewData }) {
               )}
               {verifiedMetrics && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-                  {Object.entries(verifiedMetrics).map(([k, v]) => (
-                    <div key={k} style={{ minWidth: 160, marginBottom: 6 }}>
-                      <span style={{ color: '#666', fontSize: 14 }}>{k.replace(/_/g, ' ').replace('total ', 'Total ').replace('avg ', 'Avg. ')}</span><br />
-                      <span style={{ fontWeight: 700, fontSize: 17 }}>{v !== null && v !== undefined ? v : '-'}</span>
-                    </div>
-                  ))}
+                  {Object.entries(verifiedMetrics).map(([k, v]) => {
+                    let displayValue = v;
+                    if (typeof v === 'number') {
+                      displayValue = Math.round(v).toLocaleString();
+                    } else if (typeof v === 'string' && /^-?\d*\.?\d+$/.test(v)) {
+                      const n = Number(v);
+                      displayValue = isNaN(n) ? v : Math.round(n).toLocaleString();
+                    }
+                    return (
+                      <div key={k} style={{ minWidth: 160, marginBottom: 6 }}>
+                        <span style={{ color: '#666', fontSize: 14 }}>{k.replace(/_/g, ' ').replace('total ', 'Total ').replace('avg ', 'Avg. ')}</span><br />
+                        <span style={{ fontWeight: 700, fontSize: 17, color: '#1a237e' }}>{displayValue !== null && displayValue !== undefined ? displayValue : '-'}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
-            <div style={{ fontSize: 18, color: '#222' }}>{summary}</div>
+            <div style={{ fontSize: 16, color: '#333' }}>
+              {typeof summary === 'string'
+                ? (() => {
+                    // Remove all metrics/statistics after the first sentence or pipe
+                    const firstSentence = summary.split(/[.|\n|\|]/)[0];
+                    return firstSentence.trim();
+                  })()
+                : summary}
+            </div>
           </div>
         )}
 
         {/* Gemini */}
         {geminiSummary && (
-          <div style={{ marginTop: 12, position: 'relative', width: '100%', maxWidth: 900, marginLeft: 'auto', marginRight: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: 24, border: '1px solid #eee' }}>
-            <div style={{ color: '#111', position: 'relative', minHeight: 36, fontWeight: 700, fontSize: 20, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
-              Gemini AI Insights
+          <div style={{ marginTop: 12, marginLeft: 20, marginRight: 20, marginBottom: 24, position: 'relative', width: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 4px 20px rgba(26, 35, 126, 0.1)', border: '1px solid #e0e0e0', overflow: 'hidden' }}>
+            <div style={{
+              background: 'linear-gradient(135deg, #1a237e 0%, #283593 100%)',
+              padding: 20,
+              color: '#fff',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}>
+              <div style={{ fontWeight: 800, fontSize: 20, marginBottom: 0, color: '#fff' }}>
+                Gemini AI Insights
+              </div>
               <button
                 title="Copy summary"
                 onClick={() => navigator.clipboard.writeText(geminiSummary)}
                 style={{
-                  position: 'absolute',
-                  top: 0,
-                  right: 0,
-                  background: '#fff',
-                  border: '1px solid #222',
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
                   borderRadius: '50%',
-                  width: 36,
-                  height: 36,
+                  width: 40,
+                  height: 40,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 2px 8px rgba(44,44,44,0.08)',
                   cursor: 'pointer',
-                  transition: 'background 0.2s, box-shadow 0.2s',
+                  transition: 'all 0.3s ease',
                 }}
-                onMouseOver={e => e.currentTarget.style.background = '#eee'}
-                onMouseOut={e => e.currentTarget.style.background = '#fff'}
+                onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.25)'}
+                onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
               >
-                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="9" y="9" width="7" height="10" rx="2" stroke="#222" strokeWidth="1.5"/><rect x="5" y="5" width="7" height="10" rx="2" fill="#fff" stroke="#222" strokeWidth="1.5"/></svg>
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white"><rect x="9" y="9" width="7" height="10" rx="2" stroke="white" strokeWidth="2"/><rect x="5" y="5" width="7" height="10" rx="2" fill="none" stroke="white" strokeWidth="2"/></svg>
               </button>
             </div>
             <div
               style={{
                 background: "#fff",
-                padding: 12,
-                border: "1px solid #222",
-                color: "#111",
+                padding: 20,
+                color: "#333",
                 fontStyle: 'normal',
-                borderRadius: 6,
-                fontSize: 17,
-                marginTop: 8,
+                borderRadius: 0,
+                fontSize: 15,
                 position: 'relative'
               }}
             >
               {/* Advanced, clean, point-wise Gemini summary */}
               {(() => {
                 let points = geminiSummary
-                  .replace(/[*#`>]+/g, '')
                   .split(/\n|(?<=\.)\s+/)
-                  .map(p => p.trim().replace(/^[-–—]\s*/, '')) // Remove leading hyphens/dashes
-                  .filter(p => p.length > 2 && !/^of course$/i.test(p) && !/^here is a summary/i.test(p) && !/^the analysis is based/i.test(p));
+                  .map(p => p.trim()
+                    .replace(/^[-–—•]\s*/, '') // Remove leading dash or bullet
+                    .replace(/\*\*/g, '') // Remove markdown bold
+                    .replace(/`/g, '')      // Remove code formatting
+                    .replace(/[_#>]+/g, '') // Remove other markdown
+                    .replace(/[★☆◆■●♦•◦→←↑↓↔✓✔✗❌🚀💡🔥]/g, '') // Remove common emoji/symbols
+                    .replace(/[^\w\s.,;:!?%()\-]/g, '') // Remove any remaining unwanted symbols except punctuation
+                  )
+                  .filter(p => {
+                    const trimmed = p.trim().toLowerCase();
+                    return (
+                      p.length > 2 &&
+                      !/^of course[.!]?$/i.test(p) &&
+                      !/^as an? (ai|assistant|expert|model)/i.test(p) &&
+                      !/^here is a summary/i.test(p) &&
+                      !/^the analysis is based/i.test(p) &&
+                      !/^in summary|^in conclusion|^conclusion|^overall|^key points|^insights?:?$/i.test(trimmed) &&
+                      trimmed !== 'executive summary' &&
+                      !/^executive summary|^key performance|^metric|^advanced trends|^strategic recommendation|^summary|^recommendation|^insight|^total|^verified|^ad |^campaign |^customer |^negative |^the data |^absence /.test(trimmed) &&
+                      !/\|/.test(p) && // Remove any line containing '|'
+                      p.length > 15 // Only show advanced, actionable points
+                    );
+                  });
                 return (
                   <ul style={{ margin: 0, paddingLeft: 24 }}>
                     {points.map((point, idx) => (
@@ -748,13 +878,13 @@ export default function GcsPage({ setPreviewData }) {
         )}
 
         {/* Gemini Chat Box: only show after summarize */}
-        {summary && (
-          <GeminiChatBox contextData={summary} persona={persona} />
+        {summary && preview && (
+          <GeminiChatBox contextData={preview} persona={persona} />
         )}
 
         {/* Footer / Status */}
         <div style={divider}>
-          {!!statusMsg && <span style={{ fontSize: 12, color: "#444" }}>{statusMsg}</span>}
+          {!!statusMsg && <span style={{ fontSize: 12, color: "#666" }}>{statusMsg}</span>}
           {!!errorMsg && <span style={{ fontSize: 12, color: "#d32f2f", marginLeft: 10 }}>{errorMsg}</span>}
         </div>
 
@@ -795,15 +925,17 @@ function CsvTablePreview({ csv }) {
       <thead>
         <tr>
           {headers.map((h, i) => (
-            <th key={i} style={{ border: '1px solid #222', background: '#fff', color: '#111', padding: '8px 10px', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
+            <th key={i} style={{ border: '1px solid #e0e0e0', background: '#f8f9fa', color: '#1a237e', padding: '10px 12px', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {rows.map((row, i) => (
-          <tr key={i} style={{ background: '#fff' }}>
+        {rows.slice(0, 100).map((row, i) => (
+          <tr key={i} style={{ background: i % 2 === 0 ? '#fff' : '#f8f9fc' }}>
             {headers.map((h, j) => (
-              <td key={j} style={{ border: '1px solid #222', color: '#111', padding: '8px 10px', whiteSpace: 'nowrap' }}>{row[h]}</td>
+              <td key={j} style={{ border: '1px solid #e0e0e0', color: '#333', padding: '10px 12px', whiteSpace: 'nowrap' }}>{
+                !isNaN(row[h]) && row[h] !== '' && row[h] !== null ? Math.round(Number(row[h])) : row[h]
+              }</td>
             ))}
           </tr>
         ))}

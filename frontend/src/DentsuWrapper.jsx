@@ -55,47 +55,66 @@ export default function DentsuWrapper() {
   return (
     <main
       style={{
-        padding: "32px 24px",
+        padding: 0,
         background: "#fff",
         borderRadius: "12px",
-        boxShadow: "0 2px 16px rgba(0,0,0,0.08)",
-        border: "1px solid #222",
+        boxShadow: "0 4px 20px rgba(26, 35, 126, 0.1)",
+        border: "none",
         fontFamily: "Inter, system-ui, Arial",
         color: "#111",
         marginBottom: 24,
         maxWidth: 900,
         marginLeft: "auto",
         marginRight: "auto",
+        overflow: "hidden",
       }}
     >
-      <header
-        style={{
-          marginBottom: 24,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <div>
-  <Heading 
-    level={2} 
-    style={{ 
-      marginBottom: 8, 
-      color: "#111", 
-      fontWeight: "bold", 
-      fontSize: 32  // bigger heading
-    }}
-  >
-    Dentsu AI DataAnalyser
-  </Heading>
-
-  <Text style={{ color: "#444", fontSize: 16 }}>
-    Easily fetch, store, and analyse Google Ads data with Vertex AI insights — all in one dashboard.
-  </Text>
-</div>
-
-        {/* Deploy button removed as requested */}
+      {/* Header with gradient */}
+      <header className="dentsu-header">
+        <Heading level={2} className="dentsu-title">
+          Dentsu AI DataAnalyser
+        </Heading>
+        <Text className="dentsu-subtitle">
+          Easily fetch, store, and analyse Google Ads data with Vertex AI insights — all in one dashboard.
+        </Text>
       </header>
+      
+      {/* Content Section */}
+      <div style={{ padding: "40px" }}>
+        <div style={{
+          background: "#f8f9fa",
+          border: "1px solid #e0e0e0",
+          borderRadius: 12,
+          padding: 32,
+          textAlign: "center",
+        }}>
+          <h3 style={{ fontSize: 20, fontWeight: 700, color: "#1a237e", marginTop: 0, marginBottom: 8 }}>
+            Welcome to Data Analysis
+          </h3>
+          <p style={{ fontSize: 14, color: "#666", margin: "0 0 24px 0", lineHeight: 1.6, maxWidth: 400, marginLeft: "auto", marginRight: "auto" }}>
+            Select a data source from the left menu to get started with AI-powered analytics and insights.
+          </p>
+          <div className="feature-grid">
+            <div className="feature-card">
+              <div className="feature-icon">📁</div>
+              <div className="feature-title">Upload Data</div>
+              <div className="feature-desc">CSV or Excel files</div>
+            </div>
+
+            <div className="feature-card">
+              <div className="feature-icon">🔍</div>
+              <div className="feature-title">Analyze</div>
+              <div className="feature-desc">AI-powered insights</div>
+            </div>
+
+            <div className="feature-card">
+              <div className="feature-icon">💡</div>
+              <div className="feature-title">Discover</div>
+              <div className="feature-desc">Deep insights</div>
+            </div>
+          </div>
+        </div>
+      </div>
       {/* ...existing content... */}
     </main>
   );

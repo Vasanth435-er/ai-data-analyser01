@@ -16,6 +16,8 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
     if (!input.trim()) return;
     setLoading(true);
     const userMsg = { role: "user", content: input };
+    // Advanced system prompt for every chat
+    const systemPrompt = `You are an advanced analytics and data science expert. Always provide highly advanced, actionable, and expert-level answers. Use the full data context provided. Avoid generic or simple responses. Give detailed, point-wise, and insightful analysis, using numbers, trends, and advanced reasoning. If relevant, include recommendations, highlight anomalies, and use technical language.`;
     try {
       const res = await fetch("/api/gemini/chat", {
         method: "POST",
@@ -25,21 +27,26 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
           csv_data: fullCsv || contextData || "",
           row_count: rowCount || 0,
           col_count: colCount || 0,
-          persona: persona || "Data Analyst"
+          persona: persona || "Data Analyst",
+          system_prompt: systemPrompt
         }),
       });
       const j = await res.json();
+      let assistantMsg = j.text || j.response;
+      if (!assistantMsg && j.error) assistantMsg = `Gemini error: ${j.error}`;
       setMessages([
         ...messages,
         userMsg,
-        { role: "assistant", content: j.text || j.response },
+        { role: "assistant", content: assistantMsg || "Error calling Gemini." },
       ]);
       setInput("");
-    } catch {
+    } catch (err) {
+      let errMsg = "Error calling Gemini.";
+      if (err && err.message) errMsg += ` (${err.message})`;
       setMessages([
         ...messages,
         userMsg,
-        { role: "assistant", content: "Error calling Gemini." },
+        { role: "assistant", content: errMsg },
       ]);
     } finally {
       setLoading(false);
@@ -48,21 +55,32 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
 
   // Gemini chat UI: full width, centered, after sidebar
   return (
-    <div style={{ width: "100%" }}>
+    <div style={{ marginTop: 12, marginLeft: 20, marginRight: 20, marginBottom: 24, width: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 4px 20px rgba(26, 35, 126, 0.1)', border: '1px solid #e0e0e0', overflow: 'hidden', minHeight: 120 }}>
+      <div style={{
+        background: 'linear-gradient(135deg, #1a237e 0%, #283593 100%)',
+        padding: 20,
+        color: '#fff',
+      }}>
+        <div style={{ fontWeight: 800, fontSize: 20, marginBottom: 0, color: '#fff' }}>
+          Ask Follow-up Questions
+        </div>
+      </div>
+
       {/* Messages */}
-      <div style={{ padding: "16px 32px" }}>
+      <div style={{ padding: "16px 24px", maxHeight: '400px', overflowY: 'auto' }}>
         {messages.map((m, i) => (
           <div
             key={i}
             style={{
-              border: "1px solid #222",
-              padding: "16px 22px",
-              fontSize: 17,
-              marginBottom: 8,
+              border: m.role === "user" ? "1px solid #e0e0e0" : "1px solid #b3d1ff",
+              padding: "16px 20px",
+              fontSize: 15,
+              marginBottom: 12,
               wordBreak: "break-word",
               boxShadow: "none",
-              borderRadius: 12,
-              background: m.role === "user" ? "#f5f5f5" : "#fff",
+              borderRadius: 8,
+              background: m.role === "user" ? "#f8f9fa" : "#f0f7ff",
+              color: "#333",
             }}
           >
             <ReactMarkdown>{m.content}</ReactMarkdown>
@@ -79,10 +97,11 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
         style={{
           display: "flex",
           alignItems: "center",
-          borderTop: "1px solid #222",
-          padding: "24px 32px",
+          borderTop: "1px solid #e0e0e0",
+          padding: "20px 24px",
           background: "#fff",
-          borderRadius: "0 0 24px 24px",
+          borderRadius: "0 0 12px 12px",
+          gap: 12,
         }}
       >
         <input
@@ -93,11 +112,11 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
             flex: 1,
             border: "1px solid #e0e0e0",
             borderRadius: 20,
-            padding: "16px 22px",
-            fontSize: 17,
+            padding: "12px 18px",
+            fontSize: 14,
             outline: "none",
-            marginRight: 16,
             background: "#fff",
+            color: "#333",
           }}
           disabled={loading}
         />
@@ -108,22 +127,27 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
             alignItems: "center",
             justifyContent: "center",
             background: "#fff",
-            border: "1px solid #222",
+            border: "1px solid #1a237e",
             borderRadius: "50%",
             width: 40,
             height: 40,
             cursor: "pointer",
-            boxShadow: "0 2px 8px rgba(44,44,44,0.08)",
+            boxShadow: "0 2px 8px rgba(26, 35, 126, 0.15)",
             transition: "background 0.2s, box-shadow 0.2s",
-            marginRight: 16,
           }}
           title="Upload document"
-          onMouseOver={e => e.currentTarget.style.background = '#eee'}
-          onMouseOut={e => e.currentTarget.style.background = '#fff'}
+          onMouseOver={e => {
+            e.currentTarget.style.background = '#f0f3ff';
+            e.currentTarget.style.boxShadow = '0 2px 12px rgba(26, 35, 126, 0.25)';
+          }}
+          onMouseOut={e => {
+            e.currentTarget.style.background = '#fff';
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(26, 35, 126, 0.15)';
+          }}
         >
           <svg
-            width="22"
-            height="22"
+            width="20"
+            height="20"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -134,13 +158,13 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
               width="12"
               height="18"
               rx="2"
-              stroke="#222"
+              stroke="#1a237e"
               strokeWidth="1.5"
               fill="#fff"
             />
             <path
               d="M9 7h6M9 11h6M9 15h3"
-              stroke="#222"
+              stroke="#1a237e"
               strokeWidth="1.5"
               strokeLinecap="round"
             />
@@ -155,24 +179,35 @@ export default function GeminiChatBox({ contextData, fullCsv, rowCount, colCount
           type="submit"
           disabled={loading || !input.trim()}
           style={{
-            background: loading || !input.trim() ? "#e0e0e0" : "#222",
-            color: loading || !input.trim() ? "#aaa" : "#fff",
+            background: loading || !input.trim() ? "#e8eef7" : "#1a237e",
+            color: loading || !input.trim() ? "#999" : "#fff",
             border: "none",
             borderRadius: 20,
-            padding: "12px 32px",
-            fontWeight: 700,
-            fontSize: 17,
+            padding: "10px 28px",
+            fontWeight: 600,
+            fontSize: 14,
             cursor: loading || !input.trim() ? "not-allowed" : "pointer",
             transition: "background 0.2s",
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            minWidth: 70
+            minWidth: 70,
+            boxShadow: loading || !input.trim() ? "none" : "0 2px 8px rgba(26, 35, 126, 0.2)",
+          }}
+          onMouseOver={e => {
+            if (!loading && input.trim()) {
+              e.currentTarget.style.background = '#0d1d6f';
+            }
+          }}
+          onMouseOut={e => {
+            if (!loading && input.trim()) {
+              e.currentTarget.style.background = '#1a237e';
+            }
           }}
         >
           {loading ? (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="spinner" style={{ fontSize: 20, marginRight: 6 }}>⏳</span> Loading
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 16 }}>⏳</span> Sending
             </span>
           ) : "Send"}
         </button>

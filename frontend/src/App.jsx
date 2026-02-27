@@ -55,30 +55,26 @@ export default function App() {
     <div className="app-root">
       {/* SIDEBAR */}
       <aside className="sidebar">
-        <Heading level={3} className="sidebar-heading">
-          Data Source Options
-        </Heading>
+        <div className="sidebar-header">
+          <div className="sidebar-header-icon">⚙️</div>
+          <h3 className="sidebar-title">Select Data Source</h3>
+          <p className="sidebar-subtitle">Configure & Analyze</p>
+        </div>
 
         {/* Persona selector */}
-        <div className="sidebar-section" style={{ marginBottom: 12 }}>
-          <Text small className="muted-label">Choose AI Role</Text>
-          <div style={{ marginTop: 8 }}>
+        <div className="sidebar-section ai-role-section">
+          <label className="sidebar-label">AI Role</label>
+          <div className="ai-role-wrapper">
             <select
               value={persona}
               onChange={(e) => setPersona(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                borderRadius: 6,
-                border: "1px solid #d1d5db",
-                background: "#fff",
-                fontSize: 14
-              }}
+              className="ai-role-select"
             >
               {PERSONA_OPTIONS.map((p) => (
                 <option key={p} value={p}>{p}</option>
               ))}
             </select>
+            <div className="ai-role-display">{persona}</div>
           </div>
         </div>
 
@@ -105,10 +101,10 @@ export default function App() {
           </Stack>
         </div>
 
-        {/* Multi-Source Data Selection */}
+        {/* Multi-Source Data  */}
         {selectionType === "multiple" && (
           <div className="sidebar-section">
-            <Text small style={{ fontWeight: 700, marginBottom: 6 }}>Multi-Source Data Selection</Text>
+            <Text small style={{ fontWeight: 700, marginBottom: 6 }}>Multi-Source Data </Text>
             <Text small className="muted-label">Select Data Sources</Text>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
               {SOURCE_OPTIONS.map(opt => (

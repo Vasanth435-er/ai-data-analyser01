@@ -138,11 +138,11 @@ def gemini_vertexai_chat():
     if not question or not csv_data:
         return jsonify({"error": "Missing question or data"}), 400
     persona = data.get("persona", "General")
-    # Debug logging for received data
     print("[Gemini Chat] Received row_count:", row_count, "col_count:", col_count)
     print("[Gemini Chat] First 500 chars of CSV data:", csv_data[:500])
     import re
     import pandas as pd
+    import io
     # Use hash of csv_data for cache key
     csv_hash = get_csv_hash(csv_data)
     cache = SUMMARY_CACHE.get(csv_hash, {})
@@ -190,13 +190,38 @@ def gemini_vertexai_chat():
         # If the question is a summary-type, return cached summary if available
         if 'gemini_summary' in cache and re.search(r'summary|summarize|overview|insight', question, re.IGNORECASE):
             return jsonify({"text": cache['gemini_summary']})
-        try:
-            answer = get_gemini_chat_response(question, csv_data, row_count, col_count, persona)
-            # Optionally cache last chat answer if it's a summary
-            if re.search(r'summary|summarize|overview|insight', question, re.IGNORECASE):
+        # For summary/insight/overview questions, aggregate data first
+        if re.search(r'summary|summarize|overview|insight', question, re.IGNORECASE):
+            try:
+                # Use cached DataFrame if available
+                if 'df' in cache:
+                    df = cache['df']
+                else:
+                    df = pd.read_csv(io.StringIO(csv_data))
+                    cache['df'] = df
+                    SUMMARY_CACHE[csv_hash] = cache
+                # Aggregate numeric columns
+                numeric_cols = df.select_dtypes(include='number').columns.tolist()
+                summary_lines = []
+                for col in numeric_cols:
+                    total = df[col].sum()
+                    avg = df[col].mean()
+                    summary_lines.append(f"- {col}: Total = {total:,.2f}, Average = {avg:,.2f}")
+                summary_text = "\n".join(summary_lines)
+                # Optionally add row/column count
+                summary_text = f"Rows: {len(df)}, Columns: {len(df.columns)}\n" + summary_text
+                # Send only the summary to Gemini
+                answer = get_gemini_chat_response(question, summary_text, len(df), len(df.columns), persona)
+                # Cache Gemini summary
                 cache['gemini_summary'] = answer
                 SUMMARY_CACHE[csv_hash] = cache
-            # Always clean the answer before returning
+                return jsonify({"text": clean_gemini_summary(answer)})
+            except Exception as e:
+                logger.error("Gemini Vertex AI error: %s", e, exc_info=True)
+                return jsonify({"error": str(e)}), 500
+        # For other questions, fallback to original logic
+        try:
+            answer = get_gemini_chat_response(question, csv_data, row_count, col_count, persona)
             return jsonify({"text": clean_gemini_summary(answer)})
         except Exception as e:
             logger.error("Gemini Vertex AI error: %s", e, exc_info=True)
@@ -588,7 +613,9 @@ def fetch_report():
         "token_uri": web.get("token_uri"),
     }
 
+    import time
     try:
+        route_start = time.time()
         if mcc_id:
             ads_client = build_ads_client(ads_creds, login_customer_id=mcc_id)
         else:
@@ -596,11 +623,13 @@ def fetch_report():
 
         all_results = []
         for cid in customer_ids:
+            cid_start = time.time()
             try:
                 rows = fetch_report_util(ads_client, cid, report_type, start_date, end_date)
                 for r in rows:
                     r["customer_id"] = cid
                 all_results.extend(rows)
+                print(f"[PROFILE] Customer {cid} fetch time: {time.time() - cid_start:.2f}s")
             except Exception as e:
                 all_results.append({
                     "customer_id": cid,
@@ -608,6 +637,7 @@ def fetch_report():
                     "details": str(e)
                 })
 
+        print(f"[PROFILE] Total fetch_report route time: {time.time() - route_start:.2f}s")
         return jsonify({"results": all_results})
 
     except Exception as e:
@@ -676,13 +706,32 @@ def ads_summary():
         "You are an advanced marketing analytics expert. Summarize the following Google Ads data for the full date range. Your summary MUST be highly advanced, point-wise, and actionable. Use only the verified metrics provided for all numbers."
     )
 
-    # Compose Gemini prompt (enforce advanced, point-wise, and beautiful formatting)
-    csv_data = df.to_csv(index=False)
+    # If negative keyword reporting, pre-filter and limit rows for summarization
+    NEGATIVE_KEYWORD_COLS = [
+        "campaign_id", "campaign_name", "ad_group_id", "ad_group_name", "criterion_id", "keyword_text", "status", "ad_group_criterion.negative"
+    ]
+    is_negative_keyword = False
+    if "ad_group_criterion.negative" in df.columns or ("keyword_text" in df.columns and "ad_group_name" in df.columns and "campaign_name" in df.columns):
+        # Heuristic: negative keyword report
+        is_negative_keyword = True
+
+    if is_negative_keyword:
+        # Only keep relevant columns and limit to 100 rows for summary
+        keep_cols = [c for c in NEGATIVE_KEYWORD_COLS if c in df.columns]
+        df_summary = df[keep_cols].copy() if keep_cols else df.copy()
+        if df_summary.shape[0] > 100:
+            df_summary = df_summary.head(100)
+        csv_data = df_summary.to_csv(index=False)
+        row_info = f"(showing first 100 of {df.shape[0]} rows)"
+    else:
+        csv_data = df.to_csv(index=False)
+        row_info = f"(all {df.shape[0]} rows)"
+
     prompt = (
         f"{persona_instruction}\n"
         f"Date range: {min_date} to {max_date}\n"
         f"Verified Metrics (calculated): {metrics}\n"
-        f"Full data (all {df.shape[0]} rows):\n{csv_data}\n"
+        f"Full data {row_info}:\n{csv_data}\n"
         f"Rows: {df.shape[0]}, Columns: {df.shape[1]}\n"
         "---\n"
         "Format your response in advanced markdown as follows (strictly follow this structure):\n"
@@ -808,13 +857,10 @@ def gcs_fetch_and_summary():
         else:
             min_date = max_date = None
 
-        # Preview as CSV for robust frontend parsing
-        if full:
-            preview_text = df.to_csv(index=False)
-        else:
-            preview_text = df.head(100).to_csv(index=False)
+        # Always use full data for summary and chat
+        preview_text = df.to_csv(index=False)
         columns = list(df.columns)
-        rows = df.to_dict(orient="records") if full else df.head(100).to_dict(orient="records")
+        rows = df.to_dict(orient="records")
 
         # Gemini summary (advanced, markdown, metrics, date range)
         gemini_prompt = (
